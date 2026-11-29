@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
-/** سه پوستهٔ روشن؛ پوسته‌های نسخه‌های پیش از ۰٫۹ هنگام بارگذاری به این‌ها برگردانده می‌شوند */
-export type ThemeId = 'paper' | 'white' | 'sage'
-export const THEME_IDS: ThemeId[] = ['paper', 'white', 'sage']
-/** پوسته‌های قدیمی ← پوستهٔ تازه؛ هر چه این‌جا نیست (خودکار و پوسته‌های تیره) کاغذی می‌شود */
-const OLD_THEME: Record<string, ThemeId> = { parchment: 'paper', noon: 'sage' }
+/** چهار پوستهٔ هماهنگ با هویت بصری مشکات (سه پوستهٔ روشن عاجی/زمردی + پوستهٔ شبانهٔ سرمه‌ای-زمردی) */
+export type ThemeId = 'paper' | 'white' | 'sage' | 'night'
+export const THEME_IDS: ThemeId[] = ['paper', 'white', 'sage', 'night']
+/** پوسته‌های قدیمی ← پوستهٔ تازه */
+const OLD_THEME: Record<string, ThemeId> = { parchment: 'paper', noon: 'sage', isfahan: 'night', emerald: 'night' }
 export const migrateTheme = (t: unknown): ThemeId => (THEME_IDS.includes(t as ThemeId) ? (t as ThemeId) : (OLD_THEME[String(t)] ?? 'paper'))
 
 /** هنگامِ روز؛ پوستهٔ «خودکار» رنگ‌هایش را با آن عوض می‌کند */
@@ -21,7 +21,7 @@ export function phaseOf(d = new Date()): Phase {
   return 'night'
 }
 /** وقتی کاربر پوسته را خودش انتخاب کرده، آسمان خانه هم با همان پوسته هماهنگ می‌شود */
-export const THEME_PHASE: Record<ThemeId, Phase> = { paper: 'morning', white: 'noon', sage: 'noon' }
+export const THEME_PHASE: Record<ThemeId, Phase> = { paper: 'morning', white: 'noon', sage: 'noon', night: 'night' }
 export const PHASE_NAME: Record<Phase, string> = { sahar: 'سحر', morning: 'صبح', noon: 'ظهر', asr: 'عصر', maghrib: 'مغرب', night: 'شب' }
 
 export interface Habit {

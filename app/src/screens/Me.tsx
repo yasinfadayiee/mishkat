@@ -8,20 +8,20 @@ import { DisplaySettings } from '../display'
 import { canRemind, scheduleReminders } from '../reminder'
 import { go, href } from '../router'
 import { fa, useStore, type ThemeId } from '../store'
+import { MishkatEmblem, MishkatLockup, TazhibCorner } from '../BrandLogo'
 import { Icon } from '../ui'
 import { VERSION } from '../version'
 
 const THEMES: { id: ThemeId; name: string; colors: string[] }[] = [
-  { id: 'paper', name: 'کاغذی گرم', colors: ['#fbf6ea', '#1f3f73', '#855a0c'] },
-  { id: 'white', name: 'سفید خنثی', colors: ['#ffffff', '#0f5b55', '#76560f'] },
-  { id: 'sage', name: 'سبز ملایم', colors: ['#f1f5ee', '#0b5560', '#7a3e1d'] },
+  { id: 'paper', name: 'عاجی مشکات', colors: ['#F7F3E9', '#0B3D2E', '#D4AF37'] },
+  { id: 'white', name: 'مرمر روشن', colors: ['#FFFFFF', '#0B3D2E', '#0B1F44'] },
+  { id: 'sage', name: 'زمرد ملایم', colors: ['#EDF3EE', '#0B3D2E', '#D4AF37'] },
+  { id: 'night', name: 'شب زمردی', colors: ['#0B1F44', '#0B3D2E', '#D4AF37'] },
 ]
 
-/** کتابِ یک کلید (q:… یا b:کتاب:…) */
 const bookOf = (key: string) => (key.startsWith('q:') ? 'quran' : key.split(':')[1])
 const when = (iso: string) => new Date(iso).toLocaleDateString('fa-IR')
 
-/** دفتر من: یادداشت‌ها، نشان‌ها، دفتر درس‌نامه‌ها؛ با جست‌وجو، فیلتر کتاب، ویرایش و حذف */
 export function Me({ openMark }: { openMark: (key: string) => void }) {
   const { p, set, setNote, toggleMark } = useStore()
   const [q, setQ] = useState('')
@@ -44,37 +44,56 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
   const empty = !Object.keys(p.notes).length && !p.marks.length && !p.journal.length
 
   return (
-    <div className="fade-up">
-      <header className="quiet-head with-tool" data-art="notes">
-        <div>
-          <div className="eyebrow">دفتر من</div>
-          <h1 className="h1">{p.name ? `دفتر ${p.name}` : 'دفتر من'}</h1>
-          <p className="muted">
-            {fa(Object.keys(p.notes).length)} یادداشت، {fa(p.marks.length)} نشان، {fa(p.journal.length)} نوشته در درس‌نامه‌ها
-          </p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <header className="mk-section-hero emerald-veil" style={{ background: 'linear-gradient(125deg, #07291e, #0b3d2e 55%, #0b1f44)', marginBottom: 0 }}>
+        <TazhibCorner className="tc-tr" />
+        <TazhibCorner className="tc-bl" />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <div className="eyebrow">دفتر شخصی</div>
+            <h1 className="h1" style={{ marginTop: 4 }}>
+              {p.name ? `دفتر ${p.name}` : 'دفتر من'}
+            </h1>
+          </div>
+          <button className="btn btn-gold" onClick={() => go('/settings')}>
+            {Icon.gear} تنظیمات و پوسته
+          </button>
         </div>
-        <button className="icon-btn" onClick={() => go('/settings')} aria-label="تنظیمات">
-          {Icon.gear}
-        </button>
+        <div className="mk-me-stats">
+          <div className="mk-me-stat">
+            <b>{fa(Object.keys(p.notes).length)}</b>
+            <span>یادداشت و تأمل</span>
+          </div>
+          <div className="mk-me-stat">
+            <b>{fa(p.marks.length)}</b>
+            <span>متنِ نشان‌شده</span>
+          </div>
+          <div className="mk-me-stat">
+            <b>{fa(p.journal.length)}</b>
+            <span>نوشتهٔ درس‌نامه‌ها</span>
+          </div>
+        </div>
       </header>
 
       {empty ? (
         <div className="empty-state">
-          <span className="es-icon">{Icon.pen}</span>
+          <MishkatEmblem tone={p.theme === 'night' ? 'gold' : 'emerald'} size={64} />
           <b>دفترت هنوز خالی است</b>
-          <p>هنگام خواندن، هر متنی را که به دلت نشست با دکمهٔ نشان نگه دار، یا زیرش برای خودت یادداشت بنویس. همه این‌جا جمع می‌شود.</p>
+          <p className="muted" style={{ maxWidth: 460, margin: 0 }}>
+            هنگام خواندن، هر متنی را که به دلت نشست با دکمهٔ نشان نگه دار، یا زیرش برای خودت یادداشت بنویس. همه این‌جا جمع می‌شود.
+          </p>
           <button className="btn btn-gold" onClick={() => go(href.chapter('Nahj-al-Balagha-Radi', 2, 0))}>
             از این‌جا شروع کن: حکمت‌های نهج‌البلاغه ←
           </button>
         </div>
       ) : (
         <>
-          <label className="lib-search">
+          <label className="mk-search-field">
             {Icon.search}
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="جست‌وجو در یادداشت‌ها و نشان‌ها" aria-label="جست‌وجو در دفتر" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="جست‌وجو در یادداشت‌ها و نشان‌های من…" aria-label="جست‌وجو در دفتر" />
           </label>
           {books.length > 1 && (
-            <div className="filter-row" role="group" aria-label="فیلتر کتاب">
+            <div className="filter-row" role="group" aria-label="فیلتر کتاب" style={{ margin: 0 }}>
               <button className={!book ? 'on' : ''} aria-pressed={!book} onClick={() => setBook(null)}>
                 همه
               </button>
@@ -87,26 +106,28 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
           )}
 
           {notes.length > 0 && (
-            <section className="shelf">
-              <div className="shelf-head">
-                <h2>آنچه نوشته‌ام</h2>
-                <small>پاسخ‌هایت به پرسش‌های آینه و یادداشت‌هایت روی متن‌ها</small>
+            <section>
+              <div className="mk-sec-head">
+                <div>
+                  <h2>آنچه نوشته‌ام</h2>
+                  <p>پاسخ‌هایت به پرسش‌های آینه و یادداشت‌های شخصی روی متن‌ها</p>
+                </div>
               </div>
-              <div className="marks">
+              <div className="mk-marks-grid">
                 {notes.map(([key, n]) => (
-                  <article key={key} className="mark-row my-note">
+                  <article key={key} className="mark-row">
                     <button className="mr-open" onClick={() => openMark(key)}>
                       <small>
-                        {n.title}، {when(n.at)}
+                        {n.title} · {when(n.at)}
                       </small>
-                      <p className="mn-text">{n.text.length > 160 ? `${n.text.slice(0, 160)}…` : n.text}</p>
+                      <p>{n.text.length > 160 ? `${n.text.slice(0, 160)}…` : n.text}</p>
                     </button>
                     {editing === key ? (
-                      <div className="mn-edit">
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                         {(n.note !== undefined || !n.answer) && <AutoText label="یادداشت من" value={n.note ?? ''} onSave={(v) => setNote(key, { title: n.title, text: n.text, note: v })} autoFocus />}
                         {n.answer !== undefined && n.question && (
                           <>
-                            <em>{n.question}</em>
+                            <em style={{ fontSize: 13 }}>{n.question}</em>
                             <AutoText label="پاسخ من" value={n.answer ?? ''} onSave={(v) => setNote(key, { title: n.title, text: n.text, answer: v })} />
                           </>
                         )}
@@ -142,12 +163,14 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
           )}
 
           {marks.length > 0 && (
-            <section className="shelf">
-              <div className="shelf-head">
-                <h2>متن‌های نشان‌شده</h2>
-                <small>{fa(marks.length)} متن</small>
+            <section>
+              <div className="mk-sec-head">
+                <div>
+                  <h2>متن‌های نشان‌شده</h2>
+                  <p>{fa(marks.length)} متن برگزیده</p>
+                </div>
               </div>
-              <div className="marks">
+              <div className="mk-marks-grid">
                 {marks.map((m) => (
                   <article key={m.key} className="mark-row">
                     <button className="mr-open" onClick={() => openMark(m.key)}>
@@ -166,21 +189,21 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
           )}
 
           {journal.length > 0 && (
-            <section className="shelf">
-              <div className="shelf-head">
+            <section>
+              <div className="mk-sec-head">
                 <h2>نوشته‌هایم در درس‌نامه‌ها</h2>
               </div>
-              <div className="marks">
+              <div className="mk-marks-grid">
                 {journal.map((j) => (
                   <article key={`${j.lessonId}-${j.date}-${j.text.slice(0, 12)}`} className="mark-row">
                     <button className="mr-open" onClick={() => go(href.lesson(j.lessonId))}>
                       <small>
-                        {lessonCard(j.lessonId)?.title}، {when(j.date)}
+                        {lessonCard(j.lessonId)?.title} · {when(j.date)}
                       </small>
                       <p style={{ whiteSpace: 'pre-line' }}>{j.text}</p>
                     </button>
                     <div className="mr-tools">
-                      <button className="link-btn danger" onClick={() => confirm('این نوشته پاک شود؟ این کار برگشت ندارد.') && set((x) => ({ ...x, journal: x.journal.filter((y) => y !== j) }))}>
+                      <button className="link-btn danger" onClick={() => confirm('این نوشته پاک شود؟') && set((x) => ({ ...x, journal: x.journal.filter((y) => y !== j) }))}>
                         حذف
                       </button>
                     </div>
@@ -189,13 +212,14 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
               </div>
             </section>
           )}
+
           {!notes.length && !marks.length && !journal.length && <p className="muted center">چیزی با این جست‌وجو پیدا نشد.</p>}
         </>
       )}
 
       {p.saved.length > 0 && !k && !book && (
-        <section className="shelf">
-          <div className="shelf-head">
+        <section>
+          <div className="mk-sec-head">
             <h2>درس‌نامه‌های نشان‌شده</h2>
           </div>
           <div className="saved-row">
@@ -206,7 +230,7 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
                   <button key={id} className="saved-card" onClick={() => go(href.lesson(id))}>
                     <span className="saved-art" style={{ backgroundImage: `url(${l.cover})` }} />
                     <b>{l.title}</b>
-                    <small>{l.ref}</small>
+                    <small className="muted">{l.ref}</small>
                   </button>
                 )
               )
@@ -216,8 +240,8 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
       )}
 
       {(p.habits ?? []).length > 0 && !k && !book && (
-        <section className="shelf">
-          <div className="shelf-head">
+        <section>
+          <div className="mk-sec-head">
             <h2>تمرین‌هایی که پذیرفته‌ام</h2>
           </div>
           <ul className="habit-list">
@@ -236,7 +260,6 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
   )
 }
 
-/** تنظیمات: نام، پوسته، نمایش متن، یادآور، پشتیبان و دربارهٔ مشکات */
 export function Settings() {
   const { p, set } = useStore()
   const file = useRef<HTMLInputElement>(null)
@@ -256,95 +279,118 @@ export function Settings() {
   }
 
   return (
-    <div className="fade-up settings">
-      <header className="quiet-head with-tool" data-art="settings">
-        <div>
-          <div className="eyebrow">دفتر من</div>
-          <h1 className="h1">تنظیمات</h1>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <header className="mk-section-hero emerald-veil" style={{ background: 'linear-gradient(125deg, #0b1f44, #0b3d2e)', marginBottom: 0 }}>
+        <TazhibCorner className="tc-tr" />
+        <TazhibCorner className="tc-bl" />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <div className="eyebrow">سفارشی‌سازی</div>
+            <h1 className="h1" style={{ marginTop: 4 }}>
+              تنظیمات و پوسته
+            </h1>
+          </div>
+          <button className="btn btn-gold" onClick={() => go('/notes')}>
+            {Icon.back} بازگشت به دفتر من
+          </button>
         </div>
-        <button className="icon-btn" onClick={() => go('/notes')} aria-label="بازگشت به دفتر">
-          {Icon.close}
-        </button>
       </header>
 
-      <section className="shelf">
-        <h2 className="set-h">نام تو</h2>
-        <label className="name-field">
-          <span className="sr-only">نام تو</span>
-          <input value={p.name} onChange={(e) => set((x) => ({ ...x, name: e.target.value }))} placeholder="اختیاری" />
-        </label>
-      </section>
-
-      <section className="shelf">
-        <h2 className="set-h">پوسته</h2>
-        <div className="theme-grid" role="radiogroup" aria-label="پوسته">
-          {THEMES.map((t) => (
-            <button key={t.id} role="radio" aria-checked={p.theme === t.id} className={`theme-swatch ${p.theme === t.id ? 'on' : ''}`} onClick={() => set((x) => ({ ...x, theme: t.id, themeSet: true }))}>
-              <span className="sw" style={{ background: `linear-gradient(135deg, ${t.colors[0]} 0 55%, ${t.colors[1]} 55% 78%, ${t.colors[2]} 78%)` }} />
-              <b>{t.name}</b>
-              {p.theme === t.id && <i>{Icon.check}</i>}
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="shelf">
-        <h2 className="set-h">نمایش متن</h2>
-        <DisplaySettings />
-      </section>
-
-      {canRemind() && (
-        <section className="shelf">
-          <h2 className="set-h">یادآور روزانه</h2>
-          <label className="name-field remind-field">
-            <span>هر روز یک حکمت نهج‌البلاغه</span>
-            <select
-              value={p.remindHour ?? ''}
-              onChange={async (e) => {
-                const h = e.target.value === '' ? null : Number(e.target.value)
-                const ok = await scheduleReminders(h)
-                set((x) => ({ ...x, remindHour: ok ? h : null }))
-              }}
-            >
-              <option value="">خاموش</option>
-              {[6, 7, 8, 9, 12, 17, 20, 21, 22].map((h) => (
-                <option key={h} value={h}>
-                  ساعت {fa(h)}
-                </option>
-              ))}
-            </select>
-          </label>
+      <div className="mk-settings-bento">
+        <section className="mk-set-card">
+          <h2 className="set-h">پوسته و فضا</h2>
+          <div className="theme-grid" role="radiogroup" aria-label="پوسته">
+            {THEMES.map((t) => (
+              <button key={t.id} role="radio" aria-checked={p.theme === t.id} className={`theme-swatch theme-mini ${p.theme === t.id ? 'on' : ''}`} onClick={() => set((x) => ({ ...x, theme: t.id, themeSet: true }))}>
+                <span className="tm-frame" style={{ background: t.colors[0] }}>
+                  <span className="tm-rail" style={{ background: t.colors[1] }} />
+                  <span className="tm-body">
+                    <span className="tm-bar" style={{ background: t.colors[2] }} />
+                    <span className="tm-line" style={{ background: t.colors[1] }} />
+                    <span className="tm-line short" style={{ background: t.colors[2] }} />
+                  </span>
+                </span>
+                <b>{t.name}</b>
+                {p.theme === t.id && <i>{Icon.check}</i>}
+              </button>
+            ))}
+          </div>
         </section>
-      )}
 
-      <section className="shelf">
-        <h2 className="set-h">پشتیبان</h2>
-        <p className="muted">یادداشت‌ها و نشان‌ها فقط روی همین دستگاه‌اند. اگر حافظهٔ مرورگر یا برنامه پاک شود از بین می‌روند؛ گاهی یک پشتیبان بگیر.</p>
-        <div className="me-tools">
-          <button className="btn btn-gold" onClick={saveBackup}>
-            {Icon.download} ذخیرهٔ پشتیبان
-          </button>
-          <button className="btn btn-ghost" onClick={() => file.current?.click()}>
-            بازگردانی از پشتیبان
-          </button>
-          <button className="btn btn-ghost" onClick={() => exportNotes(p)}>
-            {Icon.pen} خروجی دفتر برای چاپ
-          </button>
-          <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
-        </div>
-        {msg && (
-          <p className="warn-text" role="alert">
-            {msg}
+        <section className="mk-set-card">
+          <h2 className="set-h">نمایش متن و تایپوگرافی</h2>
+          <DisplaySettings />
+        </section>
+
+        <section className="mk-set-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div>
+            <h2 className="set-h">نام تو</h2>
+            <label className="name-field">
+              <span className="sr-only">نام تو</span>
+              <input value={p.name} onChange={(e) => set((x) => ({ ...x, name: e.target.value }))} placeholder="اختیاری" />
+            </label>
+          </div>
+          {canRemind() && (
+            <div>
+              <h2 className="set-h">یادآور روزانه</h2>
+              <label className="name-field">
+                <span style={{ display: 'block', marginBottom: 6, fontSize: 13.5 }} className="muted">
+                  هر روز یک حکمت نهج‌البلاغه
+                </span>
+                <select
+                  value={p.remindHour ?? ''}
+                  onChange={async (e) => {
+                    const h = e.target.value === '' ? null : Number(e.target.value)
+                    const ok = await scheduleReminders(h)
+                    set((x) => ({ ...x, remindHour: ok ? h : null }))
+                  }}
+                >
+                  <option value="">خاموش</option>
+                  {[6, 7, 8, 9, 12, 17, 20, 21, 22].map((h) => (
+                    <option key={h} value={h}>
+                      ساعت {fa(h)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+        </section>
+
+        <section className="mk-set-card">
+          <h2 className="set-h">پشتیبان و خروجی دفتر</h2>
+          <p className="muted" style={{ marginTop: 0 }}>
+            یادداشت‌ها و نشان‌ها فقط روی همین دستگاه‌اند. اگر حافظهٔ مرورگر پاک شود از بین می‌روند؛ گاهی یک پشتیبان بگیر.
           </p>
-        )}
-      </section>
+          <div className="me-tools">
+            <button className="btn btn-gold" onClick={saveBackup}>
+              {Icon.download} ذخیرهٔ پشتیبان
+            </button>
+            <button className="btn btn-ghost" onClick={() => file.current?.click()}>
+              بازگردانی از پشتیبان
+            </button>
+            <button className="btn btn-ghost" onClick={() => exportNotes(p)}>
+              {Icon.pen} خروجی دفتر برای چاپ
+            </button>
+            <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
+          </div>
+          {msg && (
+            <p className="warn-text" role="alert">
+              {msg}
+            </p>
+          )}
+        </section>
+      </div>
 
-      <section className="shelf about">
-        <h2 className="set-h">دربارهٔ مشکات</h2>
-        <p>
-          نسخهٔ {VERSION}. متن قرآن از تنزیل با ترجمهٔ آیت‌الله مکارم شیرازی؛ احادیث شیعه از پایگاه ثقلین؛ غررالحکم و تحف‌العقول از پیکرهٔ OpenITI؛ صحیفهٔ سجادیه از ویکی‌نبشتهٔ عربی؛ تلاوت از EveryAyah.
+      <section className="mk-set-card">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <MishkatLockup variant="horizontal" tone={p.theme === 'night' ? 'gold' : 'emerald'} size="sm" />
+          <span className="chip ok">نسخهٔ {VERSION}</span>
+        </div>
+        <p style={{ marginTop: 12 }}>
+          متن قرآن از تنزیل با ترجمهٔ آیت‌الله مکارم شیرازی؛ احادیث شیعه از پایگاه ثقلین؛ غررالحکم و تحف‌العقول از پیکرهٔ OpenITI؛ صحیفهٔ سجادیه از ویکی‌نبشتهٔ عربی؛ تلاوت از EveryAyah.
         </p>
-        <p className="muted">ترجمه‌ها، «یعنی چه؟» و شرح‌ها پیش‌نویس‌اند. اگر جایی خطا دیدی، از منوی «⋯» کنار همان متن «رونوشت نشانی برای گزارش خطا» را بزن و برای ما بفرست.</p>
+        <p className="muted">ترجمه‌ها، «یعنی چه؟» و شرح‌ها پیش‌نویس‌اند. اگر جایی خطا دیدی، از منوی «⋯» کنار همان متن گزارش بده.</p>
         <button className="card trust-banner" onClick={() => go('/trust')}>
           <span className="shield">{Icon.shield}</span>
           <span style={{ flex: 1 }}>

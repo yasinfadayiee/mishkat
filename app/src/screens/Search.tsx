@@ -4,6 +4,7 @@ import { useSearch, type SearchHit } from '../search'
 import { surahName } from '../data/surah-fa'
 import { go, href } from '../router'
 import { fa } from '../store'
+import { TazhibCorner } from '../BrandLogo'
 import { Icon } from '../ui'
 
 const RECENT = 'mishkat.recentSearch'
@@ -18,11 +19,10 @@ const saveRecent = (q: string) => {
   try {
     localStorage.setItem(RECENT, JSON.stringify([q, ...readRecent().filter((x) => x !== q)].slice(0, 8)))
   } catch {
-    /* بدون ذخیره */
+    /* ignore */
   }
 }
 
-// هر حرف با شکل‌های عربی و فارسی‌اش، و اعراب یا نیم‌فاصلهٔ احتمالی میان حرف‌ها
 const VARIANTS: Record<string, string> = { ی: 'یيىئ', ک: 'کك', ا: 'اأإآٱ', ه: 'هةۀ', و: 'وؤ' }
 const esc = (c: string) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const fold = (w: string) =>
@@ -30,7 +30,6 @@ const fold = (w: string) =>
     .map((c) => (VARIANTS[c] ? `[${VARIANTS[c]}]` : esc(c)))
     .join('[\\u064B-\\u0670\\u06D6-\\u06ED\\u0640\\u200c]*')
 
-/** واژه‌های جست‌وجوشده را در متن پررنگ می‌کند */
 export function Highlight({ text, words }: { text: string; words: string[] }) {
   const re = useMemo(() => (words.length ? new RegExp(`(${words.map(fold).join('|')})`, 'gi') : null), [words])
   if (!re) return <>{text}</>
@@ -45,7 +44,6 @@ export function Highlight({ text, words }: { text: string; words: string[] }) {
   return <>{parts}</>
 }
 
-/** تکه‌ای از متن بلند که واژهٔ جست‌وجوشده در آن است */
 const snippet = (t: string, words: string[], len = 240) => {
   if (t.length <= len) return t
   const at = words.length ? t.search(new RegExp(words.map(fold).join('|'), 'i')) : -1
@@ -54,8 +52,8 @@ const snippet = (t: string, words: string[], len = 240) => {
 }
 
 const MAIN = ['quran', 'Nahj-al-Balagha-Radi', 'ghurar']
+const SUGGESTED = ['صبر', 'عدالت', 'علم', 'دعا', 'دوست', 'اخلاص']
 
-/** صفحهٔ جست‌وجو: نتیجه‌ها کتاب‌به‌کتاب با تعداد هر گروه، فیلتر کتاب و جست‌وجوهای اخیر */
 export function SearchPage({ initial = '' }: { initial?: string }) {
   const open = (h: SearchHit) => go(h.book === 'quran' ? href.surah(h.sec, h.i) : href.chapter(h.book, h.sec, h.ch, h.i))
   const [q, setQ] = useState(initial)
@@ -70,7 +68,6 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
       .catch(() => {})
     input.current?.focus()
   }, [])
-  // پیش‌فرض: قرآن و همهٔ کتاب‌های دارای ترجمه؛ کتاب‌های فقط عربی با انتخاب
   const translated = books.filter((b) => b.kind === 'book' && b.translated > 0)
   const arabicOnly = books.filter((b) => b.kind === 'book' && !b.translated)
   const scope = only ? [only] : ['quran', ...translated.map((b) => b.id)]
@@ -84,11 +81,10 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
     [q],
   )
   const title = (id: string) => (id === 'quran' ? 'قرآن کریم' : (books.find((b) => b.id === id)?.title ?? id))
-  const order = (id: string) => (MAIN.indexOf(id) + 1 || 9)
+  const order = (id: string) => MAIN.indexOf(id) + 1 || 9
   const groups = Object.entries(res?.hits ?? {}).sort((a, b) => order(a[0]) - order(b[0]))
   const total = Object.values(res?.counts ?? {}).reduce((s, n) => s + n, 0)
 
-  // واژهٔ جست‌وجو در نشانی می‌ماند تا با «بازگشت» از یک نتیجه، همین فهرست دوباره بیاید
   useEffect(() => {
     const t = setTimeout(() => go(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : '/search', true), 400)
     return () => clearTimeout(t)
@@ -103,12 +99,18 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
   const place = (h: SearchHit) => (h.book === 'quran' ? `${surahName(h.sec)}، آیهٔ ${fa(h.i)}` : `${h.place}${h.n ? `، شمارهٔ ${fa(h.n)}` : ''}`)
 
   return (
-    <div className="search-page fade-up">
-      <header className="quiet-head" data-art="search">
-        <div className="eyebrow">جست‌وجو</div>
-        <h1 className="h1">در همهٔ کتاب‌ها</h1>
+    <div>
+      <header className="mk-section-hero navy-veil" style={{ background: 'linear-gradient(125deg, #071633, #0b1f44 55%, #0b3d2e)' }}>
+        <TazhibCorner className="tc-tr" />
+        <TazhibCorner className="tc-bl" />
+        <div className="eyebrow">کاوش در گنجینه</div>
+        <h1 className="h1" style={{ marginTop: 6 }}>
+          جست‌وجو در همهٔ کتاب‌ها
+        </h1>
+        <p>جست‌وجوی هم‌زمان در قرآن کریم، نهج‌البلاغه، غررالحکم و منابع حدیثی به فارسی و عربی</p>
       </header>
-      <label className="lib-search big">
+
+      <label className="mk-search-field" style={{ padding: '14px 18px' }}>
         {Icon.search}
         <input ref={input} type="search" value={q} onChange={(e) => (setQ(e.target.value), setMore({}))} placeholder="واژه‌ای فارسی یا عربی؛ مثلاً «صبر» یا «الصبر»" aria-label="جست‌وجو" />
         {q && (
@@ -117,6 +119,7 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
           </button>
         )}
       </label>
+
       <div className="filter-row" role="group" aria-label="فیلتر کتاب">
         <button className={!only ? 'on' : ''} onClick={() => setOnly(null)} aria-pressed={!only}>
           همهٔ کتاب‌های ترجمه‌شده
@@ -140,18 +143,30 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
       </div>
 
       {q.trim().length < 2 ? (
-        recent.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <section className="recent">
-            <small>جست‌وجوهای اخیر</small>
+            <small>واژه‌های پیشنهادی برای کاوش</small>
             <div>
-              {recent.map((r) => (
-                <button key={r} onClick={() => setQ(r)}>
-                  {r}
+              {SUGGESTED.map((w) => (
+                <button key={w} onClick={() => setQ(w)}>
+                  {w}
                 </button>
               ))}
             </div>
           </section>
-        )
+          {recent.length > 0 && (
+            <section className="recent">
+              <small>جست‌وجوهای اخیر</small>
+              <div>
+                {recent.map((r) => (
+                  <button key={r} onClick={() => setQ(r)}>
+                    {r}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
       ) : (
         <>
           <p className="search-status" aria-live="polite">
@@ -159,19 +174,19 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
             {res?.failed.length ? ` (${fa(res.failed.length)} کتاب بدون اینترنت گشته نشد)` : ''}
           </p>
           {groups.map(([id, list]) => {
-            const shown = more[id] ? list : list.slice(0, 5)
+            const shown = more[id] ? list : list.slice(0, 6)
             const meta = books.find((b) => b.id === id)
             return (
               <section key={id} className="search-group" data-shelf={id === 'quran' ? 'quran' : meta?.shelf}>
                 <h2>
-                  {title(id)} <small>{fa(res!.counts[id])} نتیجه</small>
+                  {title(id)} <span className="chip ok">{fa(res!.counts[id])} نتیجه</span>
                 </h2>
-                <div className="marks">
+                <div className="mk-marks-grid">
                   {shown.map((h) => (
                     <button key={`${h.sec}:${h.ch}:${h.i}`} className="mark-row" onClick={() => open(h)}>
                       <small>{place(h)}</small>
                       {h.ar ? (
-                        <p className="arabic" lang="ar">
+                        <p className="arabic" lang="ar" style={{ fontSize: 19 }}>
                           <Highlight text={snippet(h.ar, words)} words={words} />
                         </p>
                       ) : (
@@ -183,7 +198,7 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
                   ))}
                 </div>
                 {list.length > shown.length && (
-                  <button className="link-btn topic-more" onClick={() => setMore((x) => ({ ...x, [id]: true }))}>
+                  <button className="link-btn" style={{ marginTop: 10 }} onClick={() => setMore((x) => ({ ...x, [id]: true }))}>
                     {fa(list.length - shown.length)} نتیجهٔ دیگر ←
                   </button>
                 )}

@@ -8,7 +8,6 @@ import { Icon, Sheet } from '../ui'
 
 type Loaded = { plan: Plan; meta: BookMeta; book: Toc; days: [number, number][][] }
 
-/** فهرست کتاب‌های برنامه‌ها (کوچک‌اند: فقط عنوان باب‌ها) */
 function usePlans(ids: string[], enabled: boolean) {
   const [loaded, setLoaded] = useState<Record<string, Loaded>>({})
   const key = ids.join(',')
@@ -34,7 +33,7 @@ function usePlans(ids: string[], enabled: boolean) {
   return loaded
 }
 
-/** برنامه‌های در جریان (در خانه)؛ اگر برنامه‌ای نیست، فقط یک کارت باریک برای شروع */
+/** قطب‌نمای برنامهٔ مطالعه (در ستون همراهِ بنتوی خانه) */
 export function PlanSection() {
   const { p, stopPlan, togglePlanDay } = useStore()
   const [picking, setPicking] = useState(false)
@@ -45,15 +44,7 @@ export function PlanSection() {
   )
 
   return (
-    <section className="home-sec">
-      {active.length > 0 && (
-        <div className="hs-head">
-          <h2>برنامهٔ مطالعهٔ من</h2>
-          <button className="link-btn" onClick={() => setPicking(true)}>
-            برنامهٔ دیگر ←
-          </button>
-        </div>
-      )}
+    <div className="mk-plan-compass">
       {active.map((plan) => {
         const l = loaded[plan.id]
         if (!l) return <Skeleton key={plan.id} kind="card" />
@@ -62,60 +53,82 @@ export function PlanSection() {
         const finished = day === -1
         const today = finished ? [] : l.days[day]
         return (
-          <article key={plan.id} className="card plan-card">
-            <div className="plan-top">
-              <div>
-                <b>{plan.title}</b>
-                <small>{finished ? 'تمام شد' : `روز ${fa(day + 1)} از ${fa(l.days.length)}`}</small>
-              </div>
-              <div className="plan-bar" aria-hidden>
-                <i style={{ width: `${(done.length / l.days.length) * 100}%` }} />
-              </div>
+          <div key={plan.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="mk-plan-head">
+              <b>{plan.title}</b>
+              <small>{finished ? 'تمام شد' : `روز ${fa(day + 1)} از ${fa(l.days.length)}`}</small>
             </div>
-            {!finished && (
+            <div className="mk-plan-bar" aria-hidden>
+              <i style={{ width: `${(done.length / l.days.length) * 100}%` }} />
+            </div>
+            {!finished ? (
               <>
-                <div className="plan-today">
+                <div className="mk-plan-chapters">
                   {today.map((sc) => (
-                    <button key={sc.join('-')} className="plan-ch" onClick={() => go(href.chapter(plan.book, sc[0], sc[1]))}>
+                    <button key={sc.join('-')} className="mk-plan-ch" onClick={() => go(href.chapter(plan.book, sc[0], sc[1]))}>
                       {l.book.sections[sc[0]]?.chapters[sc[1]]?.t ?? ''} ←
                     </button>
                   ))}
                 </div>
-                <div className="plan-actions">
+                <div className="mk-plan-foot">
                   <button className="btn btn-gold" onClick={() => togglePlanDay(plan.id, day)}>
                     این روز را خواندم
                   </button>
-                  {done.length > 0 && (
-                    <button className="link-btn" onClick={() => togglePlanDay(plan.id, Math.max(...done))}>
-                      برگرداندن روز قبل
-                    </button>
-                  )}
+                  <button className="link-btn" style={{ color: 'var(--gold-hi)' }} onClick={() => confirm('این برنامه کنار گذاشته شود؟') && stopPlan(plan.id)}>
+                    کنار گذاشتن
+                  </button>
                 </div>
               </>
+            ) : (
+              <p className="muted" style={{ margin: 0, color: '#e6decb' }}>
+                همهٔ روزهای این برنامه خوانده شد.
+              </p>
             )}
-            {finished && <p className="muted">همهٔ روزهای این برنامه خوانده شد.</p>}
-            <button className="link-btn plan-stop" onClick={() => confirm('این برنامه کنار گذاشته شود؟') && stopPlan(plan.id)}>
-              کنار گذاشتن برنامه
-            </button>
-          </article>
+          </div>
         )
       })}
+
       {!active.length && (
-        <button className="card slim-card" onClick={() => setPicking(true)}>
-          <span className="cc-icon">{Icon.book}</span>
-          <span>
-            <b>یک برنامهٔ مطالعه شروع کن</b>
-            <small>یک کتاب را آرام‌آرام و روزبه‌روز بخوان</small>
-          </span>
-          <i>{Icon.next}</i>
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14, flex: 1 }}>
+          <button className="mk-plan-invite" onClick={() => setPicking(true)}>
+            <span className="mk-plan-invite-ico">{Icon.book}</span>
+            <span style={{ flex: 1 }}>
+              <b>برنامهٔ مطالعهٔ روزانه</b>
+              <small>یک کتاب را آرام‌آرام، هر روز چند باب بخوان</small>
+            </span>
+            <span style={{ color: 'var(--gold-hi)' }}>{Icon.next}</span>
+          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {PLANS.slice(0, 3).map((pl) => (
+              <button
+                key={pl.id}
+                className="mk-plan-ch"
+                style={{ fontSize: 12, padding: '5px 10px' }}
+                onClick={() => setPicking(true)}
+              >
+                {pl.title}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <button className="btn btn-gold" style={{ padding: '7px 14px', fontSize: 13 }} onClick={() => setPicking(true)}>
+              انتخاب برنامهٔ مطالعه ←
+            </button>
+          </div>
+        </div>
+      )}
+
+      {active.length > 0 && (
+        <button className="link-btn" style={{ alignSelf: 'flex-start', color: 'var(--gold-hi)' }} onClick={() => setPicking(true)}>
+          + افزودن برنامهٔ دیگر
         </button>
       )}
+
       <PlanPicker open={picking} onClose={() => setPicking(false)} />
-    </section>
+    </div>
   )
 }
 
-/** برگهٔ پایینی: فهرست برنامه‌ها، با تعداد روز هر کدام */
 function PlanPicker({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { p, startPlan } = useStore()
   const loaded = usePlans(
@@ -131,10 +144,12 @@ function PlanPicker({ open, onClose }: { open: boolean; onClose: () => void }) {
         {list.map((plan) => {
           const l = loaded[plan.id]
           return (
-            <button key={plan.id} className="card plan-pick" onClick={() => (startPlan(plan.id), onClose())}>
-              <b>{plan.title}</b>
-              <small>{plan.desc}</small>
-              <span>{l ? `${fa(l.days.length)} روز، شروع ←` : '…'}</span>
+            <button key={plan.id} className="plan-pick" onClick={() => (startPlan(plan.id), onClose())}>
+              <div style={{ flex: 1 }}>
+                <b style={{ display: 'block' }}>{plan.title}</b>
+                <small style={{ display: 'block', color: 'var(--muted)' }}>{plan.desc}</small>
+                <span style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--gold)' }}>{l ? `${fa(l.days.length)} روز · شروع ←` : '…'}</span>
+              </div>
             </button>
           )
         })}

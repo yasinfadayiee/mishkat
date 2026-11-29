@@ -6,11 +6,10 @@ import { ReaderShell } from '../reader'
 import { surahName } from '../data/surah-fa'
 import { go, href } from '../router'
 import { fa } from '../store'
-import { Medallion } from '../ui'
+import { TazhibCorner } from '../BrandLogo'
 
 type Row = { book: string; sec: number; ch: number; i: number; n: number; fa: string; sm: string }
 
-/** صفحهٔ یک موضوع: همهٔ متن‌های مرتبط، به ترتیبِ قرآن، نهج‌البلاغه، غرر و بقیه */
 export function TopicReader({ id, onClose }: { id: string; onClose: () => void }) {
   const topic = TOPICS.find((t) => t.id === id)!
   const [books, setBooks] = useState<BookMeta[]>([])
@@ -37,10 +36,11 @@ export function TopicReader({ id, onClose }: { id: string; onClose: () => void }
     <ReaderShell title={`موضوع: ${topic.name}`} onClose={onClose}>
       <div className="reader-body">
         <header className="topic-head">
-          <Medallion className="cover-medallion" />
+          <TazhibCorner className="tc-tr" />
+          <TazhibCorner className="tc-bl" />
           <div className="eyebrow">{topic.group}</div>
           <h1>{topic.name}</h1>
-          <p>{topic.line}</p>
+          <p style={{ margin: 0, color: 'rgba(247,243,233,0.9)' }}>{topic.line}</p>
           {rows && (
             <div className="topic-map">
               {groups.map(([b]) => (
@@ -57,25 +57,25 @@ export function TopicReader({ id, onClose }: { id: string; onClose: () => void }
         {groups.map(([b, list]) => {
           const shown = more[b] ? list.slice(0, 60) : list.slice(0, 6)
           return (
-            <section key={b} id={`t-${b}`} className="topic-sec" data-shelf={shelf(b)}>
-              <h2>
-                {title(b)} <small>{fa(total(b))} متن</small>
+            <section key={b} id={`t-${b}`} data-shelf={shelf(b)}>
+              <h2 style={{ margin: '0 0 10px' }}>
+                {title(b)} <small className="muted">{fa(total(b))} متن</small>
               </h2>
               {shown.map((r) => (
                 <button
                   key={`${r.sec}:${r.ch}:${r.i}`}
                   className="topic-item"
-                  onClick={() => {
-                    go(b === 'quran' ? href.surah(r.sec, r.i) : href.chapter(b, r.sec, r.ch, r.i))
-                  }}
+                  onClick={() => go(b === 'quran' ? href.surah(r.sec, r.i) : href.chapter(b, r.sec, r.ch, r.i))}
                 >
-                  {r.sm && <b>{r.sm}</b>}
-                  <p>{r.fa.length > 260 ? `${r.fa.slice(0, 260)}…` : r.fa}</p>
-                  <small>{b === 'quran' ? `${surahName(r.sec)}، آیهٔ ${fa(r.n)}` : r.n ? `شمارهٔ ${fa(r.n)}` : 'در کتاب'} ←</small>
+                  {r.sm && <b style={{ color: 'var(--em)' }}>{r.sm}</b>}
+                  <p style={{ margin: 0 }}>{r.fa.length > 260 ? `${r.fa.slice(0, 260)}…` : r.fa}</p>
+                  <small style={{ color: 'var(--gold)', fontWeight: 800 }}>
+                    {b === 'quran' ? `${surahName(r.sec)}، آیهٔ ${fa(r.n)}` : r.n ? `شمارهٔ ${fa(r.n)}` : 'در کتاب'} ←
+                  </small>
                 </button>
               ))}
               {list.length > 6 && !more[b] && (
-                <button className="link-btn topic-more" onClick={() => setMore((x) => ({ ...x, [b]: true }))}>
+                <button className="link-btn" onClick={() => setMore((x) => ({ ...x, [b]: true }))}>
                   {fa(Math.min(60, list.length) - 6)} متن دیگر ←
                 </button>
               )}

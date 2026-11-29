@@ -1,108 +1,162 @@
-/* نشانه‌های طراحی مشکات: رنگ هر پوسته، فاصله، گردی، سایه و اندازهٔ قلم.
-   همهٔ سبک‌ها رنگ و اندازه را از همین‌جا می‌گیرند. */
+/* نشانه‌های طراحی و هویت بصری مِشکات — نگارش چهارم (نگارستان نور)
+   پالت رسمی برند:
+   - سبز زمردی تیره: #0B3D2E
+   - طلایی ملایم:     #D4AF37
+   - عاجی روشن:      #F7F3E9
+   - سرمه‌ای عمیق:   #0B1F44
+   - خاکستری زغالی:  #1F1F1F */
 :root {
-  /* فاصله */
+  --em: #0b3d2e;
+  --em-deep: #06251b;
+  --em-mid: #12543f;
+  --em-bright: #1b7357;
+  --navy: #0b1f44;
+  --navy-deep: #06132b;
+  --navy-mid: #16366e;
+  --gold-brand: #d4af37;
+  --gold-hi: #f2da8a;
+  --gold-deep: #9c7615;
+  --ivory: #f7f3e9;
+  --ivory-pure: #fffefa;
+  --jade-soft: #e7f2ec;
+  --jade-border: rgba(11, 61, 46, 0.22);
+  --charcoal: #1f1f1f;
+
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
   --sp-5: 24px;
   --sp-6: 32px;
-  /* گردی: کارت و دکمه */
-  --r-card: 18px;
-  --r-btn: 12px;
-  /* قلم: کوچک‌ترین متن ۱۲٫۵ و متن اصلی دست‌کم ۱۵ پیکسل */
+  --r-card: 22px;
+  --r-btn: 14px;
   --fs-min: 12.5px;
   --fs-sm: 14px;
   --fs-body: 16px;
   --fs-lg: 18px;
 }
 
-/* سه پوستهٔ روشن برای مطالعهٔ طولانی. تضاد متن اصلی دست‌کم ۷ به ۱ و متن فرعی دست‌کم ۴٫۵ به ۱ (tools/contrast.mjs). */
+/* عاجی مشکات — پوستهٔ اصلی برند با سطوح زمردی، سرمه‌ای و طلایی */
 :root,
 :root[data-theme='paper'] {
-  --bg0: #f6efdd;
-  --bg1: #fbf6ea;
-  --bg2: #f3ebd8;
-  --card: #fffcf4;
-  --card-solid: #fffcf4;
+  --bg0: #efe8d8;
+  --bg1: #f7f3e9;
+  --bg2: #e3ece6;
+  --card: #fffdf7;
+  --card-solid: #fffdf7;
   --card-hi: #ffffff;
-  --line: rgba(133, 90, 12, 0.26);
-  --line-strong: rgba(133, 90, 12, 0.6);
-  --ink: #1f1a14;
-  --ink-2: #3d352a;
-  --muted: #5c5142;
-  --gold: #855a0c;
-  --gold-2: #7a5209;
-  --gold-soft: rgba(133, 90, 12, 0.1);
-  --accent: #1f3f73;
-  --accent-soft: rgba(31, 63, 115, 0.09);
-  --pattern: rgba(133, 90, 12, 0.08);
-  --glow: rgba(133, 90, 12, 0.18);
-  --shadow: 0 6px 22px rgba(31, 26, 20, 0.08);
-  --emerald-glow: #0e6b4f;
-  --rose: #9b2c1f;
-  --azure: #1f4e8c;
-  --violet: #5b3fa0;
-  --sky-a: #fbf6ea;
-  --sky-b: #f6efdd;
+  --line: rgba(11, 61, 46, 0.14);
+  --line-strong: rgba(212, 175, 55, 0.56);
+  --ink: #1f1f1f;
+  --ink-2: #2e3834;
+  --muted: #4d5953;
+  --gold: #9a7414;
+  --gold-2: #7b5b0a;
+  --gold-soft: rgba(212, 175, 55, 0.17);
+  --accent: #0b3d2e;
+  --accent-soft: rgba(11, 61, 46, 0.09);
+  --pattern: rgba(11, 61, 46, 0.055);
+  --glow: rgba(212, 175, 55, 0.22);
+  --shadow: 0 18px 40px -16px rgba(11, 31, 68, 0.14), 0 4px 12px rgba(11, 61, 46, 0.06);
+  --shadow-sm: 0 8px 20px -8px rgba(11, 31, 68, 0.11);
+  --emerald-glow: #0b3d2e;
+  --rose: #922b21;
+  --azure: #0b1f44;
+  --violet: #4b3582;
+  --sky-a: #f7f3e9;
+  --sky-b: #e9efe9;
   color-scheme: light;
 }
 
+/* مرمر روشن */
 :root[data-theme='white'] {
-  --bg0: #f3f4f1;
+  --bg0: #f2f1ec;
   --bg1: #ffffff;
-  --bg2: #f3f4f1;
+  --bg2: #eaf0ed;
   --card: #ffffff;
   --card-solid: #ffffff;
-  --card-hi: #ffffff;
-  --line: rgba(89, 96, 92, 0.26);
-  --line-strong: rgba(89, 96, 92, 0.6);
-  --ink: #16181a;
-  --ink-2: #33383c;
-  --muted: #555b61;
-  --gold: #76560f;
-  --gold-2: #6c4e0c;
-  --gold-soft: rgba(118, 86, 15, 0.1);
-  --accent: #0f5b55;
-  --accent-soft: rgba(15, 91, 85, 0.09);
-  --pattern: rgba(89, 96, 92, 0.08);
-  --glow: rgba(118, 86, 15, 0.18);
-  --shadow: 0 6px 22px rgba(22, 24, 26, 0.08);
-  --emerald-glow: #0e6b4f;
-  --rose: #9b2c1f;
-  --azure: #1f4e8c;
-  --violet: #5b3fa0;
+  --card-hi: #fcf9f2;
+  --line: rgba(11, 31, 68, 0.13);
+  --line-strong: rgba(212, 175, 55, 0.52);
+  --ink: #1a1f24;
+  --ink-2: #2f3842;
+  --muted: #505a63;
+  --gold: #947012;
+  --gold-2: #765609;
+  --gold-soft: rgba(212, 175, 55, 0.15);
+  --accent: #0b3d2e;
+  --accent-soft: rgba(11, 61, 46, 0.08);
+  --pattern: rgba(11, 31, 68, 0.045);
+  --glow: rgba(212, 175, 55, 0.18);
+  --shadow: 0 16px 36px -14px rgba(11, 31, 68, 0.12), 0 4px 10px rgba(31, 31, 31, 0.04);
+  --shadow-sm: 0 8px 18px -8px rgba(11, 31, 68, 0.09);
+  --emerald-glow: #0b3d2e;
+  --rose: #922b21;
+  --azure: #0b1f44;
+  --violet: #4b3582;
   --sky-a: #ffffff;
-  --sky-b: #f3f4f1;
+  --sky-b: #edf3f0;
   color-scheme: light;
 }
 
+/* زمرد ملایم */
 :root[data-theme='sage'] {
-  --bg0: #e9f0e5;
-  --bg1: #f1f5ee;
-  --bg2: #e4ece0;
-  --card: #f8fbf6;
-  --card-solid: #f8fbf6;
+  --bg0: #dce8e0;
+  --bg1: #eef5f0;
+  --bg2: #d3e4da;
+  --card: #f8fcf9;
+  --card-solid: #f8fcf9;
   --card-hi: #ffffff;
-  --line: rgba(70, 86, 76, 0.26);
-  --line-strong: rgba(70, 86, 76, 0.6);
-  --ink: #14231c;
-  --ink-2: #2f4037;
-  --muted: #46564c;
-  --gold: #7a3e1d;
-  --gold-2: #6e3718;
-  --gold-soft: rgba(122, 62, 29, 0.1);
-  --accent: #0b5560;
-  --accent-soft: rgba(11, 85, 96, 0.09);
-  --pattern: rgba(70, 86, 76, 0.08);
-  --glow: rgba(122, 62, 29, 0.18);
-  --shadow: 0 6px 22px rgba(20, 35, 28, 0.08);
-  --emerald-glow: #0e6b4f;
-  --rose: #9b2c1f;
-  --azure: #1f4e8c;
-  --violet: #5b3fa0;
-  --sky-a: #f1f5ee;
-  --sky-b: #e9f0e5;
+  --line: rgba(11, 61, 46, 0.16);
+  --line-strong: rgba(212, 175, 55, 0.56);
+  --ink: #13221c;
+  --ink-2: #273b33;
+  --muted: #42594f;
+  --gold: #8e6b10;
+  --gold-2: #6f5209;
+  --gold-soft: rgba(212, 175, 55, 0.18);
+  --accent: #0b3d2e;
+  --accent-soft: rgba(11, 61, 46, 0.1);
+  --pattern: rgba(11, 61, 46, 0.06);
+  --glow: rgba(212, 175, 55, 0.2);
+  --shadow: 0 16px 36px -14px rgba(11, 61, 46, 0.15), 0 4px 10px rgba(11, 61, 46, 0.05);
+  --shadow-sm: 0 8px 18px -8px rgba(11, 61, 46, 0.11);
+  --emerald-glow: #0b3d2e;
+  --rose: #922b21;
+  --azure: #0b1f44;
+  --violet: #4b3582;
+  --sky-a: #eef5f0;
+  --sky-b: #dce8e0;
   color-scheme: light;
+}
+
+/* شبستان زمرد و لاجورد */
+:root[data-theme='night'] {
+  --bg0: #040d1b;
+  --bg1: #07162e;
+  --bg2: #062118;
+  --card: #0c1f3a;
+  --card-solid: #0c1f3a;
+  --card-hi: #122a4c;
+  --line: rgba(212, 175, 55, 0.24);
+  --line-strong: rgba(212, 175, 55, 0.58);
+  --ink: #f7f3e9;
+  --ink-2: #e4dccb;
+  --muted: #b5c0bc;
+  --gold: #e5c354;
+  --gold-2: #f4dc8c;
+  --gold-soft: rgba(212, 175, 55, 0.18);
+  --accent: #4cd0a0;
+  --accent-soft: rgba(76, 208, 160, 0.14);
+  --pattern: rgba(212, 175, 55, 0.06);
+  --glow: rgba(212, 175, 55, 0.18);
+  --shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.65);
+  --shadow-sm: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
+  --emerald-glow: #4cd0a0;
+  --rose: #f1948a;
+  --azure: #7cb2ff;
+  --violet: #b69ef5;
+  --sky-a: #091d3b;
+  --sky-b: #051812;
+  color-scheme: dark;
 }

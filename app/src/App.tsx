@@ -7,10 +7,10 @@ import { back, canGoBack, go, href, useRoute, type Tab } from './router'
 import { Home } from './screens/Home'
 import { onToast } from './share'
 import { StoreProvider, useStore } from './store'
+import { MishkatEmblem, MishkatLockup } from './BrandLogo'
 import { Girih, Icon } from './ui'
 import { VERSION } from './version'
 
-// فقط خانه همراه فایل اول می‌آید؛ بقیهٔ صفحه‌ها جدا بار می‌شوند (و پس از باز شدن خانه، در پس‌زمینه از پیش گرفته می‌شوند)
 const loadBookScreens = () => import('./screens/Book')
 const loadQuran = () => import('./screens/Quran')
 const loadLibrary = () => import('./screens/Library')
@@ -36,9 +36,9 @@ const loadMotion = () => import('./motion-features').then((x) => x.default)
 type NavTab = 'home' | 'quran' | 'library' | 'chat' | 'notes'
 const NAV: { id: NavTab; label: string; icon: keyof typeof Icon }[] = [
   { id: 'home', label: 'خانه', icon: 'home' },
-  { id: 'quran', label: 'قرآن', icon: 'rahl' },
+  { id: 'quran', label: 'قرآن کریم', icon: 'rahl' },
   { id: 'library', label: 'کتابخانه', icon: 'book' },
-  { id: 'chat', label: 'گفت‌وگو', icon: 'chat' },
+  { id: 'chat', label: 'هم‌صحبت', icon: 'chat' },
   { id: 'notes', label: 'دفتر من', icon: 'pen' },
 ]
 const tabPath = (t: Tab) => (t === 'home' ? '/' : `/${t}`)
@@ -50,7 +50,6 @@ const introSeen = () => {
     return false
   }
 }
-// انیمیشن آغازین فقط بار اول کامل پخش می‌شود؛ بعد از آن کوتاه (کمتر از یک ثانیه)
 const introShort = () => {
   try {
     return localStorage.getItem('mishkat.introSeen') === '1'
@@ -59,7 +58,6 @@ const introShort = () => {
   }
 }
 
-/** کتابی که در نشانی آمده: اول مشخصاتش از فهرست کتابخانه گرفته می‌شود */
 function WithBook({ id, children }: { id: string; children: (meta: BookMeta) => React.ReactNode }) {
   const idx = useLoad(loadIndex, [])
   const meta = idx.data?.books.find((b) => b.id === id)
@@ -81,7 +79,6 @@ function WithBook({ id, children }: { id: string; children: (meta: BookMeta) => 
   return <>{children(meta)}</>
 }
 
-/** پیام کوتاه (مثلاً «پیوند رونوشت شد») */
 function Toaster() {
   const [msg, setMsg] = useState<string | null>(null)
   useEffect(() => {
@@ -101,9 +98,8 @@ function Toaster() {
 }
 
 function Shell() {
-  const { p } = useStore()
+  const { p, set } = useStore()
   const route = useRoute()
-  // زیر صفحه‌های تمام‌صفحه (سوره، باب، درس) همان زبانهٔ قبلی می‌ماند
   const [lastTab, setLastTab] = useState<Tab>(route.tab ?? 'home')
   const tab = route.tab ?? lastTab
   useEffect(() => {
@@ -117,11 +113,10 @@ function Shell() {
       sessionStorage.setItem('mishkat.intro', '1')
       localStorage.setItem('mishkat.introSeen', '1')
     } catch {
-      /* بدون ذخیره هم ادامه می‌دهیم */
+      /* ignore */
     }
   }, [])
 
-  // جای اسکرول هر زبانه هنگام رفت‌وبرگشت حفظ می‌شود
   const scrolls = useRef<Record<string, number>>({})
   const shown = useRef(tab)
   useLayoutEffect(() => {
@@ -137,20 +132,16 @@ function Shell() {
     restore()
   }, [tab])
 
-  // از مرورگر خواسته می‌شود یادداشت‌ها را هنگام کمبود جا پاک نکند
   useEffect(() => {
     import('./backup').then((b) => b.persistStorage())
   }, [])
 
-  // پس از نخستین نمایش، صفحه‌های دیگر آرام در پس‌زمینه گرفته می‌شوند تا جابه‌جایی بی‌مکث باشد
-  // (پس از آماده شدن قلم‌ها، تا با بارگذاری خود خانه رقابت نکند)
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>
     document.fonts.ready.then(() => (t = setTimeout(prefetch, 1500)))
     return () => clearTimeout(t)
   }, [])
 
-  // دکمهٔ بازگشت اندروید: یک پله در تاریخچه؛ فقط در خانه برنامه بسته می‌شود
   useEffect(() => {
     let off: (() => void) | undefined
     import('@capacitor/core').then(async ({ Capacitor }) => {
@@ -167,7 +158,6 @@ function Shell() {
     return () => off?.()
   }, [])
 
-  // میان‌برهای صفحه‌کلید (دسکتاپ): «/» برای جست‌وجو
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
@@ -180,14 +170,12 @@ function Shell() {
     return () => window.removeEventListener('keydown', on)
   }, [])
 
-  // یادآورهای روزانه با هر بار باز شدن برنامه برای ۳۰ روز آینده تازه می‌شوند
   const remindHour = p.remindHour
   useEffect(() => {
     if (remindHour !== undefined && remindHour !== null) scheduleReminders(remindHour).catch(() => {})
   }, [remindHour])
 
   const openPlace = (pl: Place) => go(pl.book === 'quran' ? href.surah(pl.sec, pl.i) : href.chapter(pl.book, pl.sec, pl.ch, pl.i))
-  // متن نشان‌شده یا یادداشت: q:سوره:آیه یا b:کتاب:شناسه
   const openMark = async (key: string) => {
     const [k, a, b] = key.split(':')
     if (k === 'q') return go(href.surah(Number(a), Number(b)))
@@ -205,7 +193,7 @@ function Shell() {
 
   if (!p.onboarded)
     return (
-      <div className="shell">
+      <div className="mk-shell">
         <Girih id="g0" />
         <Suspense fallback={null}>
           <Onboarding />
@@ -216,45 +204,62 @@ function Shell() {
   const navOn = (id: NavTab) => tab === id || (id === 'notes' && tab === 'settings')
 
   return (
-    <div className="shell">
+    <div className="mk-shell" data-section={tab}>
       <a className="skip-link" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>
         رفتن به محتوا
       </a>
       <Girih />
-      <aside className="rail" aria-label="بخش‌ها">
-        <div className="brand">
-          {/* نوار کناری فقط در دسکتاپ دیده می‌شود؛ در گوشی تصویرش دانلود نمی‌شود */}
-          <picture>
-            <source media="(min-width: 960px)" srcSet="icons/icon-192.png" />
-            <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="44" height="44" />
-          </picture>
-          <div>
-            <b>مِشکات</b>
-            <span>کتابخانهٔ قرآن و حدیث</span>
-          </div>
-        </div>
-        <nav role="tablist" aria-label="بخش‌های برنامه">
-          {NAV.map((n) => (
-            <button key={n.id} role="tab" aria-selected={navOn(n.id)} aria-current={navOn(n.id) ? 'page' : undefined} className={navOn(n.id) ? 'on' : ''} onClick={() => go(tabPath(n.id))}>
-              {Icon[n.icon]} {n.label}
-            </button>
-          ))}
-          <button role="tab" aria-selected={tab === 'search'} aria-current={tab === 'search' ? 'page' : undefined} className={tab === 'search' ? 'on' : ''} onClick={() => go('/search')}>
-            {Icon.search} جست‌وجو
-          </button>
-          <button role="tab" aria-selected={tab === 'trust'} aria-current={tab === 'trust' ? 'page' : undefined} className={tab === 'trust' ? 'on' : ''} onClick={() => go('/trust')}>
-            {Icon.shield} زنجیرهٔ اعتبار
-          </button>
-        </nav>
-        <div className="rail-foot">
-          نسخهٔ {VERSION}
-          <span>ترجمه‌ها و شرح‌ها پیش‌نویس‌اند و در انتظار بازبینی کارشناس.</span>
-        </div>
-      </aside>
 
-      <main className="main" id="main" tabIndex={-1}>
-        <Suspense fallback={<div className="tab-wait" />}>
-          <m.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }}>
+      <div className="mk-header-wrap">
+        <header className="mk-topbar" aria-label="ناوبری اصلی">
+          <button className="mk-brand-btn" onClick={() => go('/')} aria-label="بازگشت به خانه">
+            <MishkatLockup variant="horizontal" tone="gold" size="sm" />
+            <span className="mk-brand-sep" aria-hidden="true" />
+            <span className="mk-brand-tag">کتابخانهٔ مستند قرآن، نهج‌البلاغه و حدیث</span>
+          </button>
+
+          <nav className="mk-nav-pills" role="tablist" aria-label="بخش‌های برنامه">
+            {NAV.map((n) => {
+              const active = navOn(n.id)
+              return (
+                <button key={n.id} role="tab" aria-selected={active} aria-current={active ? 'page' : undefined} className={`mk-nav-pill ${active ? 'on' : ''}`} onClick={() => go(tabPath(n.id))}>
+                  {active && <m.span layoutId="mk-active-tab" className="mk-nav-pill-bg" transition={{ type: 'spring', stiffness: 360, damping: 30 }} />}
+                  {Icon[n.icon]}
+                  <span>{n.label}</span>
+                </button>
+              )
+            })}
+          </nav>
+
+          <div className="mk-top-tools">
+            <button className={`mk-tool-pill ${tab === 'search' ? 'on' : ''}`} onClick={() => go('/search')} aria-label="جست‌وجو">
+              {Icon.search}
+              <span className="mk-tl-txt">جست‌وجو</span>
+              <kbd aria-hidden>/</kbd>
+            </button>
+            <button className={`mk-tool-pill ${tab === 'trust' ? 'on' : ''}`} onClick={() => go('/trust')} aria-label="زنجیرهٔ اعتبار">
+              {Icon.shield}
+              <span className="mk-tl-txt">اصالت و سند</span>
+            </button>
+            <button
+              type="button"
+              className="mk-tool-pill mk-tool-icon"
+              onClick={() => set((x) => ({ ...x, theme: x.theme === 'night' ? 'paper' : 'night', themeSet: true }))}
+              aria-label={p.theme === 'night' ? 'تغییر به نمای روز عاجی' : 'تغییر به نمای شب زمردی'}
+              title={p.theme === 'night' ? 'نمای روز (عاجی مشکات)' : 'نمای شب (زمرد و لاجورد)'}
+            >
+              <span className="mk-theme-orb" />
+            </button>
+            <button className={`mk-tool-pill mk-tool-icon ${tab === 'settings' ? 'on' : ''}`} onClick={() => go('/settings')} aria-label="تنظیمات">
+              {Icon.gear}
+            </button>
+          </div>
+        </header>
+      </div>
+
+      <main className="mk-main" id="main" tabIndex={-1}>
+        <Suspense fallback={<Skeleton kind="reader" rows={3} />}>
+          <m.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
             {tab === 'home' && <Home openPlace={openPlace} />}
             {tab === 'quran' && <Quran />}
             {tab === 'library' && <Library sub={route.tab === 'library' ? route.sub : undefined} />}
@@ -267,11 +272,21 @@ function Shell() {
         </Suspense>
       </main>
 
-      <nav className="tabbar" role="tablist" aria-label="بخش‌های برنامه">
+      <footer className="mk-footer">
+        <div className="mk-footer-brand">
+          <MishkatEmblem tone={p.theme === 'night' ? 'gold' : 'emerald'} size={26} />
+          <span>مِشکات · نسخهٔ {VERSION} — متن اصلی آیات و احادیث بدون تغییر از منابع معتبر</span>
+        </div>
+        <button className="link-btn" onClick={() => go('/trust')}>
+          {Icon.shield} منشور اصالت و منابع ←
+        </button>
+      </footer>
+
+      <nav className="mk-dock" role="tablist" aria-label="بخش‌های برنامه">
         {NAV.map((n) => (
           <button key={n.id} role="tab" aria-selected={navOn(n.id)} aria-current={navOn(n.id) ? 'page' : undefined} className={navOn(n.id) ? 'on' : ''} onClick={() => go(tabPath(n.id))}>
             {Icon[n.icon]}
-            {n.label}
+            <span>{n.label}</span>
           </button>
         ))}
       </nav>
@@ -298,7 +313,6 @@ export default function App() {
   return (
     <ErrorBoundary>
       <LazyMotion features={loadMotion} strict>
-        {/* با «کاهش حرکت» در تنظیمات دستگاه، همهٔ حرکت‌ها خاموش می‌شوند */}
         <MotionConfig reducedMotion="user">
           <StoreProvider>
             <Shell />

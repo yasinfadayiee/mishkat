@@ -1,31 +1,36 @@
 import { AnimatePresence, m } from 'framer-motion'
 import { useState } from 'react'
+import { coverGhurar, coverNahj, coverQuran, heroSanctuary, MishkatEmblem, MishkatLockup, OrnamentDivider } from '../BrandLogo'
 import { NUR } from '../data/verses'
 import { useStore } from '../store'
 import { Icon } from '../ui'
 
 const SLIDES = [
   {
-    art: 'art/splash.webp',
+    art: heroSanctuary,
+    badge: 'محراب نور',
     title: 'مِشکات',
     lead: 'کتابخانه‌ای آرام برای خواندن کلام خدا و امیرالمؤمنین (ع)',
     body: 'مشکات یعنی جایگاه چراغ. این‌جا کتاب را به زبان امروز می‌خوانی، بی‌شتاب و هر وقت خواستی.',
     verse: true,
   },
   {
-    art: 'art/home-night.webp',
+    art: coverQuran,
+    badge: 'کتابخانهٔ جامع',
     title: 'چه کتاب‌هایی دارد؟',
     lead: 'قرآن، نهج‌البلاغه و غررالحکم، کامل و با ترجمهٔ روان',
     body: 'قرآن کامل با ترجمهٔ آیت‌الله مکارم شیرازی و تلاوت پنج قاری. همهٔ خطبه‌ها، نامه‌ها و حکمت‌های نهج‌البلاغه و بیش از یازده هزار سخن غررالحکم با ترجمهٔ فارسی. ده‌ها کتاب حدیث دیگر هم فعلاً با متن عربی کامل هست.',
   },
   {
-    art: 'covers/c1.webp',
+    art: coverNahj,
+    badge: 'فهمِ لایه‌لایه',
     title: '«یعنی چه؟» و «عمیق‌تر»',
     lead: 'هر سخن، اول ساده؛ بعد اگر خواستی، عمیق',
     body: 'زیر ترجمهٔ هر سخن، «یعنی چه؟» آن را در یک جملهٔ خودمانی می‌گوید. «عمیق‌تر» لایهٔ زیرین معنا را باز می‌کند، و «از خودت بپرس» کمکت می‌کند آن را با زندگی خودت بسنجی.',
   },
   {
-    art: 'covers/c3.webp',
+    art: coverGhurar,
+    badge: 'زنجیرهٔ اعتبار',
     title: 'هر متن، سند دارد',
     lead: 'متن عربی دست نخورده است',
     body: 'متن هر آیه و حدیث عیناً از منبعش آمده و کنار هر متن دکمهٔ «سند» هست تا خودت ببینی. ترجمه و توضیح جدا از متن اصلی نشان داده می‌شوند، چون برداشت ما هستند، نه کلام معصوم.',
@@ -38,18 +43,41 @@ export function Onboarding() {
   const [name, setName] = useState('')
   const last = i === SLIDES.length
   const slide = SLIDES[Math.min(i, SLIDES.length - 1)]
-  const art = last ? 'covers/c2.webp' : slide.art
+  const bgArt = last ? heroSanctuary : slide.art
 
   const finish = () => set((x) => ({ ...x, onboarded: true, name: name.trim() }))
 
   return (
-    <div className="onboard-full">
-      <AnimatePresence mode="popLayout">
-        <m.div key={art} className="onboard-art" style={{ backgroundImage: `url(${art})` }} initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8, ease: [0.2, 0.7, 0.2, 1] }} />
-      </AnimatePresence>
+    <div className="onboard-full onboard-brand">
+      <div className="onboard-hero" style={{ backgroundImage: `url(${bgArt})` }}>
+        <div className="onboard-hero-veil" />
+        <div className="onboard-hero-inner">
+          <AnimatePresence mode="wait">
+            <m.div
+              key={last ? 'last' : i}
+              className="onboard-centerpiece"
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.35 }}
+            >
+              {i === 0 ? (
+                <MishkatLockup variant="vertical" tone="gold" size="md" />
+              ) : (
+                <div className="onboard-seal">
+                  <MishkatEmblem tone="gold" size={86} />
+                  <span className="onboard-badge">{last ? 'شروعِ مطالعه' : slide.badge}</span>
+                </div>
+              )}
+            </m.div>
+          </AnimatePresence>
+        </div>
+      </div>
+
       <div className="onboard-panel">
+        <OrnamentDivider className="onboard-orn" />
         <AnimatePresence mode="wait">
-          <m.div key={i} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
+          <m.div key={i} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.28 }}>
             {!last ? (
               <>
                 {slide.verse && (
@@ -57,7 +85,7 @@ export function Onboarding() {
                     {NUR.arabic}
                   </div>
                 )}
-                <h1 className={slide.verse ? 'gold-text big' : ''}>{slide.title}</h1>
+                <h1>{slide.title}</h1>
                 <p className="lead">{slide.lead}</p>
                 <p className="body">{slide.body}</p>
               </>

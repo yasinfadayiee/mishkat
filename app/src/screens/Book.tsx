@@ -8,10 +8,16 @@ import { useDisplay } from '../prefs'
 import { MarkButton, ReaderShell } from '../reader'
 import { go, href, shareUrl } from '../router'
 import { copyText, shareCard, shareLink } from '../share'
+import { BookCover3D, coverGhurar, coverNahj, coverQuran, OrnamentDivider, RubElHizb, TazhibCorner } from '../BrandLogo'
 import { fa, useStore } from '../store'
-import { Icon, Medallion, Sheet } from '../ui'
+import { Icon, Sheet } from '../ui'
 
-/* ───────── دانلود برای خواندن بدون اینترنت ───────── */
+const BOOK_ART: Record<string, string> = {
+  'Nahj-al-Balagha-Radi': coverNahj,
+  ghurar: coverGhurar,
+  quran: coverQuran,
+}
+
 function OfflineButton({ meta, toc }: { meta: BookMeta; toc: Toc }) {
   const [state, setState] = useState<{ have: number; all: number } | null>(null)
   const [busy, setBusy] = useState<AbortController | null>(null)
@@ -40,21 +46,21 @@ function OfflineButton({ meta, toc }: { meta: BookMeta; toc: Toc }) {
             <i style={{ width: `${(state.have / state.all) * 100}%` }} />
           </div>
           <span>در حال ذخیره: {fa(Math.round((state.have / state.all) * 100))}٪</span>
-          <button className="link-btn" onClick={() => busy.abort()}>
+          <button className="link-btn" style={{ color: 'var(--gold-hi)' }} onClick={() => busy.abort()}>
             لغو
           </button>
         </>
       ) : full ? (
         <>
           <span className="offline-ok">{Icon.check} این کتاب برای خواندن بدون اینترنت ذخیره شده است.</span>
-          <button className="link-btn" onClick={() => removeBook(meta.id, toc).then(() => setState({ have: 0, all: state.all }))}>
+          <button className="link-btn" style={{ color: 'var(--gold-hi)' }} onClick={() => removeBook(meta.id, toc).then(() => setState({ have: 0, all: state.all }))}>
             پاک کردن از دستگاه
           </button>
         </>
       ) : (
         <>
-          <button className="btn btn-ghost" onClick={start}>
-            {Icon.download} دانلود برای خواندن بدون اینترنت ({mb(toc.bytes)})
+          <button className="btn btn-gold" onClick={start}>
+            {Icon.download} ذخیره برای خواندن بدون اینترنت ({mb(toc.bytes)})
           </button>
           {state.have > 0 && (
             <small>
@@ -68,16 +74,13 @@ function OfflineButton({ meta, toc }: { meta: BookMeta; toc: Toc }) {
   )
 }
 
-/* ───────── فهرست باب‌ها (صفحهٔ کتاب، برگهٔ فهرست و ستون کناری) ───────── */
 function TocList({ meta, toc, q = '', current, onPick }: { meta: BookMeta; toc: Toc; q?: string; current?: [number, number]; onPick: (sec: number, ch: number) => void }) {
   const { p } = useStore()
   const read = new Set(p.readCh?.[meta.id] ?? [])
   const k = norm(q.trim())
-  // «ترجمه» فقط وقتی نشان داده می‌شود که بعضی باب‌ها ترجمه ندارند
   const mixed = meta.translated > 0 && meta.translated < meta.count
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    // باب فعلی در فهرست کناری و برگهٔ فهرست دیده شود (فقط خود فهرست اسکرول می‌شود)
     const el = list.current?.querySelector<HTMLElement>('[aria-current]')
     const box = el?.closest<HTMLElement>('.reader-aside, .sheet-toc')
     if (el && box) box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2
@@ -122,7 +125,6 @@ function TocList({ meta, toc, q = '', current, onPick }: { meta: BookMeta; toc: 
   )
 }
 
-/** صفحهٔ یک کتاب: معرفی، دانلود و فهرست */
 export function BookToc({ meta, onClose }: { meta: BookMeta; onClose: () => void }) {
   const toc = useLoad(() => loadToc(meta.id), [meta.id])
   const { p } = useStore()
@@ -133,40 +135,47 @@ export function BookToc({ meta, onClose }: { meta: BookMeta; onClose: () => void
   return (
     <ReaderShell title={meta.title} onClose={onClose} tone={meta.shelf}>
       <div className="reader-body">
-        <header className="book-cover">
-          <Medallion className="cover-medallion" />
-          <div className="eyebrow">{meta.author}</div>
-          <h1>{meta.title}</h1>
-          <p>{meta.desc}</p>
-          <div className="book-facts">
-            <span>{fa(meta.count)} متن</span>
-            <span>{meta.translated >= meta.count ? 'ترجمهٔ کامل فارسی' : meta.translated ? `${fa(meta.translated)} متن با ترجمهٔ فارسی` : 'ترجمهٔ فارسی در دست تهیه'}</span>
-            {meta.source && (
-              <a href={meta.source} target="_blank" rel="noreferrer">
-                منبع متن ↗
-              </a>
+        <header className="mk-book-hero">
+          <TazhibCorner className="tc-tr" />
+          <TazhibCorner className="tc-bl" />
+          <BookCover3D title={meta.title} subtitle={`${fa(meta.count)} متن`} shelf={meta.shelf} cover={BOOK_ART[meta.id]} size="lg" />
+          <div className="mk-bh-copy">
+            <div className="eyebrow">{meta.author}</div>
+            <h1>{meta.title}</h1>
+            <p>{meta.desc}</p>
+            <div className="book-facts">
+              <span>{fa(meta.count)} متن</span>
+              <span>{meta.translated >= meta.count ? 'ترجمهٔ کامل فارسی' : meta.translated ? `${fa(meta.translated)} متن با ترجمهٔ فارسی` : 'ترجمهٔ فارسی در دست تهیه'}</span>
+              {meta.source && (
+                <a href={meta.source} target="_blank" rel="noreferrer">
+                  منبع متن ↗
+                </a>
+              )}
+            </div>
+            {read > 0 && all > 0 && (
+              <p className="read-count">
+                {fa(read)} از {fa(all)} باب خوانده شده
+              </p>
             )}
+            {toc.data && <OfflineButton meta={meta} toc={toc.data} />}
           </div>
-          {read > 0 && all > 0 && (
-            <p className="read-count">
-              {fa(read)} از {fa(all)} باب خوانده شده
-            </p>
-          )}
-          {toc.data && <OfflineButton meta={meta} toc={toc.data} />}
         </header>
-        <label className="lib-search">
+
+        <label className="mk-search-field">
           {Icon.search}
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="جست‌وجو در عنوان بخش‌ها" aria-label="جست‌وجو در عنوان بخش‌ها" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="جست‌وجو در عنوان بخش‌ها و باب‌های این کتاب" aria-label="جست‌وجو در عنوان بخش‌ها" />
         </label>
-        <Load r={toc} what="فهرست کتاب" skel={<Skeleton kind="list" rows={10} />}>
-          {(t) => <TocList meta={meta} toc={t} q={q} onPick={(sec, ch) => go(href.chapter(meta.id, sec, ch))} />}
-        </Load>
+
+        <div className="mk-toc-grid">
+          <Load r={toc} what="فهرست کتاب" skel={<Skeleton kind="list" rows={10} />}>
+            {(t) => <TocList meta={meta} toc={t} q={q} onPick={(sec, ch) => go(href.chapter(meta.id, sec, ch))} />}
+          </Load>
+        </div>
       </div>
     </ReaderShell>
   )
 }
 
-/* ───────── خواندن یک باب ───────── */
 const STEP = 20
 
 export function ChapterReader({ meta, sec, ch, focus, onClose }: { meta: BookMeta; sec: number; ch: number; focus?: number; onClose: () => void }) {
@@ -183,7 +192,6 @@ export function ChapterReader({ meta, sec, ch, focus, onClose }: { meta: BookMet
   const section = toc.data?.sections[sec]
   const move = (to: readonly [number, number] | undefined) => to && go(href.chapter(meta.id, to[0], to[1]), true)
 
-  // باب‌های بلند تکه‌تکه رسم می‌شوند: ۲۰ متن، و بقیه با رسیدن به پایین
   const [shown, setShown] = useState(STEP)
   const focusAt = chapter && focus !== undefined ? chapter.items.findIndex((x) => x.i === focus) : -1
   useEffect(() => setShown(Math.max(STEP, focusAt + 10)), [chapter, focusAt])
@@ -195,7 +203,6 @@ export function ChapterReader({ meta, sec, ch, focus, onClose }: { meta: BookMet
       ([e]) => {
         if (!e.isIntersecting) return
         if (shown < chapter.items.length) setShown((x) => x + STEP)
-        // به آخر باب رسید: فقط نشانهٔ جای مطالعه، نه امتیاز
         else markRead(meta.id, sec, ch)
       },
       { root: scroller.current, rootMargin: '600px 0px' },
@@ -204,7 +211,6 @@ export function ChapterReader({ meta, sec, ch, focus, onClose }: { meta: BookMet
     return () => io.disconnect()
   }, [chapter, shown, meta.id, sec, ch, markRead])
 
-  // ایستادن روی همان متن (از جست‌وجو، موضوع، نشان، یادداشت یا «ادامهٔ مطالعه») و پررنگ کردن یک لحظه‌ای آن
   useEffect(() => {
     if (!chapter) return
     const target = focus !== undefined ? scroller.current?.querySelector<HTMLElement>(`[data-i="${focus}"]`) : null
@@ -218,7 +224,6 @@ export function ChapterReader({ meta, sec, ch, focus, onClose }: { meta: BookMet
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chapter, focus])
 
-  // «ادامهٔ مطالعه» جای دقیق را نگه می‌دارد: نخستین متنی که بالای صفحه است
   useEffect(() => {
     const el = scroller.current
     if (!el || !chapter) return
@@ -241,7 +246,7 @@ export function ChapterReader({ meta, sec, ch, focus, onClose }: { meta: BookMet
   return (
     <ReaderShell
       title={chapter?.t ?? section?.chapters[ch]?.t ?? meta.title}
-      sub={section ? `${meta.title}، ${fa(ch + 1)} از ${fa(section.chapters.length)}` : undefined}
+      sub={section ? `${meta.title} · ${fa(ch + 1)} از ${fa(section.chapters.length)}` : undefined}
       onTitle={toc.data ? () => setShowList(true) : undefined}
       prev={pos > 0 ? () => move(flat[pos - 1]) : null}
       next={pos >= 0 && pos < flat.length - 1 ? () => move(flat[pos + 1]) : null}
@@ -257,12 +262,21 @@ export function ChapterReader({ meta, sec, ch, focus, onClose }: { meta: BookMet
           <Skeleton kind="reader" rows={4} />
         ) : (
           <>
-            <header className="chapter-head">
+            <header className="mk-chapter-banner">
+              <TazhibCorner className="tc-tr" />
+              <TazhibCorner className="tc-tl" />
+              <TazhibCorner className="tc-br" />
+              <TazhibCorner className="tc-bl" />
               <div className="eyebrow">{section?.t || meta.title}</div>
               <h1>{chapter.t}</h1>
-              {chapter.ta && chapter.ta !== chapter.t && <p className={/[ً-ْ]/.test(chapter.ta) ? 'arabic' : ''}>{chapter.ta}</p>}
-              <small>{fa(chapter.items.length)} متن</small>
+              {chapter.ta && chapter.ta !== chapter.t && (
+                <p className={/[ً-ْ]/.test(chapter.ta) ? 'arabic' : ''} style={{ margin: '4px 0' }}>
+                  {chapter.ta}
+                </p>
+              )}
+              <small>{fa(chapter.items.length)} متن با سند و شرح</small>
             </header>
+
             {chapter.items.slice(0, shown).map((it, k) => {
               const key = `b:${meta.id}:${it.i}`
               return (
@@ -299,10 +313,9 @@ export function ChapterReader({ meta, sec, ch, focus, onClose }: { meta: BookMet
   )
 }
 
-/* ───────── یک متن ───────── */
 type TextCtx = { key: string; title: string; source: string; shelf?: string; path: string }
+type TabId = 'ex' | 'deep' | 'cm' | 'eg' | 'mirror'
 
-// آغاز تکراری حکمت‌ها («قال (عليه السلام):») کم‌رنگ نشان داده می‌شود؛ خود متن دست نمی‌خورد
 const H = '[\\u064B-\\u0652\\u0670]*'
 const loose = (w: string) => [...w].map((c) => (c === ' ' ? '\\s+' : c + H)).join('')
 const LEAD = new RegExp(`^(\\s*(?:[0-9٠-٩۰-۹]+\\s*[.\\-–]\\s*)?(?:${loose('و')})?${loose('قال')}\\s*\\(\\s*${loose('عليه السلام')}\\s*\\)\\s*:?\\s*)`)
@@ -321,7 +334,6 @@ function ArabicLead({ text }: { text: string }) {
   )
 }
 
-/** واژه‌ها: با لمس هر واژه، معنی‌اش درست زیر همان واژه باز می‌شود و با لمس بیرون بسته می‌شود */
 function Words({ words }: { words: [string, string][] }) {
   const [open, setOpen] = useState<number | null>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -351,40 +363,32 @@ function Words({ words }: { words: [string, string][] }) {
   )
 }
 
-/** یک بخش بازشونده زیر متن (شرح ساده، واژه‌ها، شرح عمیق‌تر…) */
-function Fold({ title, open, onToggle, mark, children }: { title: string; open: boolean; onToggle: () => void; mark?: boolean; children: React.ReactNode }) {
-  return (
-    <section className={`fold ${open ? 'open' : ''}`}>
-      <button className="fold-h" aria-expanded={open} onClick={onToggle}>
-        <span>
-          {title}
-          {mark && <em> · پاسخ داده‌ای</em>}
-        </span>
-        <i aria-hidden="true">{open ? '−' : '+'}</i>
-      </button>
-      {open && <div className="fold-b">{children}</div>}
-    </section>
-  )
-}
-
 function TextBlock({ it, n, showAr, marked, onMark, ctx }: { it: Item; n: number; showAr: boolean; marked: boolean; onMark: () => void; ctx: TextCtx }) {
   const { p, setNote } = useStore()
-  const [display] = useDisplay()
   const note = p.notes[ctx.key]
   const [writing, setWriting] = useState(false)
-  // بخش‌های بازشونده؛ «شرح ساده» از اول باز است
-  const [open, setOpen] = useState<Set<string>>(() => new Set([it.ex ? 'ex' : 'gist']))
   const [menu, setMenu] = useState(false)
   const save = (patch: { note?: string; answer?: string }) => setNote(ctx.key, { title: ctx.title, text: it.sm ?? it.fa ?? it.ar, question: it.mr, ...patch })
-  const full = display.mode === 'full'
-  const toggle = (x: string) =>
-    setOpen((s) => {
-      const n = new Set(s)
-      if (!n.delete(x)) n.add(x)
-      return n
-    })
   const plain = `${it.ar.replace(NUM, '')}\n\n${it.fa ?? ''}\n\n${ctx.source}`
   const url = shareUrl(ctx.path)
+
+  const hasEx = !!(it.ex || it.sm || it.nt)
+  const hasDeep = !!(it.w?.length || it.dp)
+  const hasCm = !!it.cm?.length
+  const hasEg = !!it.eg?.length
+  const hasMirror = !!it.mr
+  const scholarCount = it.cm ? new Set(it.cm.map((c) => c.a)).size : 0
+
+  const tabs: { id: TabId; label: string; icon: keyof typeof Icon; dot?: boolean }[] = [
+    ...(hasEx ? [{ id: 'ex' as const, label: 'پیام و زندگی امروز', icon: 'spark' as const }] : []),
+    ...(hasDeep ? [{ id: 'deep' as const, label: 'واژه‌ها و ژرفا', icon: 'dict' as const }] : []),
+    ...(hasCm ? [{ id: 'cm' as const, label: `شرح عالمان (${fa(scholarCount)})`, icon: 'teacher' as const }] : []),
+    ...(hasEg ? [{ id: 'eg' as const, label: `هم‌صدا در جهان (${fa(it.eg!.length)})`, icon: 'quote' as const }] : []),
+    ...(hasMirror ? [{ id: 'mirror' as const, label: 'آینهٔ خودکاوی', icon: 'pen' as const, dot: !!note?.answer }] : []),
+  ]
+
+  const [tab, setTab] = useState<TabId | null>(() => (hasEx ? 'ex' : tabs[0]?.id ?? null))
+  const pickTab = (id: TabId) => setTab((cur) => (cur === id ? null : id))
 
   const actions: [keyof typeof Icon, string, () => void][] = [
     ...(it.u ? ([['shield', 'سند: تطبیق با منبع', () => window.open(it.u, '_blank', 'noopener')]] as [keyof typeof Icon, string, () => void][]) : []),
@@ -396,23 +400,37 @@ function TextBlock({ it, n, showAr, marked, onMark, ctx }: { it: Item; n: number
   ]
 
   return (
-    <article className="text-block" data-i={it.i}>
+    <article className="text-block wisdom-plaque" data-i={it.i}>
       <div className="ayah-tools">
-        <span className="ayah-badge">{fa(it.n ?? n)}</span>
+        <RubElHizb n={fa(it.n ?? n)} />
+        <span className="tb-kicker" style={{ flex: '1 1 110px' }}>{ctx.title}</span>
         {it.g?.map(([by, v]) => (
           <span key={by} className={`chip ${/صحيح|حسن|موثق|معتبر/.test(v) ? 'ok' : 'warn'}`} title={`درجهٔ سند به نظر ${by}`}>
             {by}: {v}
           </span>
         ))}
-        <span style={{ flex: 1 }} />
-        <MarkButton on={marked} onClick={onMark} />
-        <button className="mini-btn" aria-label="کارهای دیگر با این متن" aria-haspopup="dialog" onClick={() => setMenu(true)}>
-          {Icon.more}
-        </button>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginInlineStart: 'auto', flexShrink: 0 }}>
+          {it.fa && (
+            <button className="mini-btn" aria-label="کارت تصویری" onClick={() => shareCard({ ar: it.ar, gist: it.sm, fa: it.fa!, source: ctx.source, shelf: ctx.shelf })}>
+              {Icon.card}
+            </button>
+          )}
+          <button className={`mini-btn ${note?.note ? 'on' : ''}`} aria-label="یادداشت من" onClick={() => setWriting((w) => !w)}>
+            {Icon.pen}
+          </button>
+          <MarkButton on={marked} onClick={onMark} />
+          <button className="mini-btn" aria-label="کارهای دیگر با این متن" aria-haspopup="dialog" onClick={() => setMenu(true)}>
+            {Icon.more}
+          </button>
+        </span>
       </div>
 
       {showAr && (
-        <div className="ms-frame">
+        <div className="wisdom-ar-stage">
+          <TazhibCorner className="tc-tr" />
+          <TazhibCorner className="tc-tl" />
+          <TazhibCorner className="tc-br" />
+          <TazhibCorner className="tc-bl" />
           <ArabicLead text={it.v ?? it.ar} />
           {it.v && <small className="tb-vocal">اعراب از متن نهج‌البلاغه</small>}
         </div>
@@ -420,132 +438,185 @@ function TextBlock({ it, n, showAr, marked, onMark, ctx }: { it: Item; n: number
 
       {it.fa ? (
         <>
-          <p className="tb-fa">{it.fa}</p>
-          <div className="folds">
-            {it.ex && (
-              <Fold title="شرح این جمله" open={open.has('ex')} onToggle={() => toggle('ex')}>
-                <h4 className="ex-h">امام چه می‌گوید؟</h4>
-                <p>{it.ex.s}</p>
-                <h4 className="ex-h">چرا و برای چه کسی؟</h4>
-                <p>{it.ex.c}</p>
-                {it.ex.k?.length ? (
-                  <>
-                    <h4 className="ex-h">واژه‌ها و تصویرها</h4>
-                    <dl className="ex-words">
-                      {it.ex.k.map(([w, m]) => (
-                        <div key={w}>
-                          <dt lang="ar">{w}</dt>
-                          <dd>{m}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </>
-                ) : null}
-                <h4 className="ex-h">در زندگی امروز</h4>
-                <p>{it.ex.l}</p>
-              </Fold>
-            )}
-            {it.sm && (
-              <Fold title="شرح ساده" open={open.has('gist')} onToggle={() => toggle('gist')}>
-                <p>{it.sm}</p>
-              </Fold>
-            )}
-            {!it.sm && it.nt && (
-              <Fold title="توضیح" open={open.has('gist')} onToggle={() => toggle('gist')}>
-                <p>{it.nt}</p>
-              </Fold>
-            )}
-            {full && it.w?.length ? (
-              <Fold title="واژه‌های کلیدی" open={open.has('words')} onToggle={() => toggle('words')}>
-                <Words words={it.w} />
-              </Fold>
-            ) : null}
-            {full && it.dp && (
-              <Fold title="شرح عمیق‌تر" open={open.has('deep')} onToggle={() => toggle('deep')}>
-                {it.dp.split(/\n+/).map((t, k) => (
-                  <p key={k}>{t}</p>
-                ))}
-              </Fold>
-            )}
-            {full && it.mr && (
-              <Fold title="از خودت بپرس" mark={!!note?.answer} open={open.has('mirror')} onToggle={() => toggle('mirror')}>
-                <p>{it.mr}</p>
-                <AutoText label="پاسخ من" className="tb-answer" value={note?.answer ?? ''} placeholder="پاسخ من… (فقط برای خودت ذخیره می‌شود)" onSave={(v) => save({ answer: v })} autoFocus={!note?.answer} />
-              </Fold>
-            )}
-            {it.cm?.length ? (
-              <Fold title={`شرح عالمان (${fa(new Set(it.cm.map((c) => c.a)).size)} شارح)`} open={open.has('cm')} onToggle={() => toggle('cm')}>
-                {it.cm.map((c, k) => (
-                  <article key={k} className="cm">
-                    <header>
-                      <b>{c.n}</b>
-                      <span className="cm-school">{c.s}</span>
-                      <span className={`cm-kind ${c.k}`}>{c.k === 'q' ? 'نقل مستقیم' : 'خلاصه'}</span>
-                    </header>
-                    {c.ar && (
-                      <p className="cm-ar" lang="ar">
-                        {c.ar}
-                      </p>
-                    )}
-                    <p>{c.k === 'q' && c.ar ? `ترجمه: ${c.fa}` : c.fa}</p>
-                    <footer>
-                      <a href={c.u} target="_blank" rel="noopener noreferrer">
-                        {c.b}، ج {fa(c.v)}، ص {c.p.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])} ↗
-                      </a>
-                      {c.c && <small>{c.c}</small>}
-                    </footer>
-                  </article>
-                ))}
-                {it.cj && (
-                  <div className="cm-sum">
-                    <b>جمع‌بندی: کجا هم‌نظرند و کجا نه</b>
-                    <p>{it.cj}</p>
-                  </div>
-                )}
-              </Fold>
-            ) : null}
-            {it.eg?.length ? (
-              <Fold title="مثال از کتاب‌های دیگر" open={open.has('eg')} onToggle={() => toggle('eg')}>
-                {it.eg.map((e, k) => (
-                  <article key={k} className="cm">
-                    <header>
-                      <b>
-                        {e.by}، {e.book}
-                      </b>
-                      <span className={`cm-kind ${e.k}`}>{e.k === 'q' ? 'نقل مستقیم' : 'خلاصه'}</span>
-                    </header>
-                    <p className="eg-text">{e.tf ?? e.t}</p>
-                    {e.tf && (
-                      <p className="eg-orig" dir="ltr" lang="en">
-                        {e.t}
-                      </p>
-                    )}
-                    <p>{e.r}</p>
-                    <footer>
-                      <a href={e.u} target="_blank" rel="noopener noreferrer">
-                        {e.loc} ↗
-                      </a>
-                    </footer>
-                  </article>
-                ))}
-              </Fold>
-            ) : null}
-            <button className="ask-btn" onClick={() => askAbout({ title: `${ctx.title}، شمارهٔ ${fa(it.n ?? n)}`, ar: (it.v ?? it.ar).replace(NUM, ''), fa: it.fa, plain: it.sm ?? it.nt, deep: it.dp, words: it.w, source: ctx.source, url: it.u, path: ctx.path })}>
-              {Icon.chat} بپرس از هوش مصنوعی
-            </button>
+          {showAr && <OrnamentDivider />}
+          <div className="wisdom-fa-stage">
+            <p className="tb-fa">{it.fa}</p>
           </div>
-          {it.x?.length ? (
-            <div className="tb-cross">
-              {it.x.map(([b, s, c, i, label]) => (
-                <button key={`${b}-${i}`} className="link-btn" onClick={() => go(href.chapter(b, s, c, i))}>
-                  همین سخن در {b === 'ghurar' ? 'غررالحکم' : 'نهج‌البلاغه'}، {label} ←
-                </button>
-              ))}
+
+          {tabs.length > 0 && (
+            <div>
+              <div className="wisdom-tabs" role="tablist" aria-label="لایه‌های فهم سخن">
+                {tabs.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    data-tab={t.id}
+                    aria-selected={tab === t.id}
+                    className={`wisdom-tab ${tab === t.id ? 'on' : ''}`}
+                    onClick={() => pickTab(t.id)}
+                  >
+                    {Icon[t.icon]}
+                    <span>{t.label}</span>
+                    {t.dot && <i className="tab-dot" aria-label="پاسخ ثبت‌شده" />}
+                  </button>
+                ))}
+              </div>
+
+              {tab === 'ex' && (
+                <div className="wisdom-panel" role="tabpanel" style={{ marginTop: 10 }}>
+                  {it.ex ? (
+                    <>
+                      <div className="ex-grid">
+                        <div className="ex-callout">
+                          <h4 className="ex-h">امام چه می‌گوید؟</h4>
+                          <p>{it.ex.s}</p>
+                        </div>
+                        <div className="ex-block">
+                          <h4 className="ex-h">چرا و برای چه کسی؟</h4>
+                          <p>{it.ex.c}</p>
+                        </div>
+                      </div>
+                      {it.ex.k?.length ? (
+                        <div className="ex-block">
+                          <h4 className="ex-h">واژه‌ها و تصویرها</h4>
+                          <dl className="ex-words">
+                            {it.ex.k.map(([w, m]) => (
+                              <div key={w}>
+                                <dt lang="ar">{w}</dt>
+                                <dd>{m}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </div>
+                      ) : null}
+                      <div className="ex-life">
+                        <h4 className="ex-h">در زندگی امروز</h4>
+                        <p>{it.ex.l}</p>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="ex-callout">
+                      <h4 className="ex-h">{it.sm ? 'جانِ کلام به زبان ساده' : 'توضیح'}</h4>
+                      <p>{it.sm ?? it.nt}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {tab === 'deep' && (
+                <div className="wisdom-panel" role="tabpanel" style={{ marginTop: 10 }}>
+                  {it.w?.length ? (
+                    <div className="ex-block">
+                      <h4 className="ex-h">واژه‌های کلیدی (برای دیدن معنا ضربه بزن)</h4>
+                      <Words words={it.w} />
+                    </div>
+                  ) : null}
+                  {it.dp && (
+                    <div className="ex-block">
+                      <h4 className="ex-h">ژرف‌اندیشی و لایه‌های معنا</h4>
+                      {it.dp.split(/\n+/).map((t, k) => (
+                        <p key={k} style={{ marginTop: k ? 8 : 0 }}>
+                          {t}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {tab === 'cm' && it.cm?.length ? (
+                <div className="wisdom-panel" role="tabpanel" style={{ marginTop: 10 }}>
+                  {it.cm.map((c, k) => (
+                    <article key={k} className="cm">
+                      <header>
+                        <b>{c.n}</b>
+                        <span className="cm-school">{c.s}</span>
+                        <span className={`cm-kind ${c.k}`}>{c.k === 'q' ? 'نقل مستقیم' : 'خلاصه'}</span>
+                      </header>
+                      {c.ar && (
+                        <p className="cm-ar" lang="ar">
+                          {c.ar}
+                        </p>
+                      )}
+                      <p style={{ margin: '6px 0 0' }}>{c.k === 'q' && c.ar ? `ترجمه: ${c.fa}` : c.fa}</p>
+                      <footer>
+                        <a href={c.u} target="_blank" rel="noopener noreferrer">
+                          {c.b}، ج {fa(c.v)}، ص {c.p.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])} ↗
+                        </a>
+                        {c.c && <small>{c.c}</small>}
+                      </footer>
+                    </article>
+                  ))}
+                  {it.cj && (
+                    <div className="cm-sum">
+                      <b style={{ display: 'block', marginBottom: 4 }}>جمع‌بندی: کجا هم‌نظرند و کجا نه</b>
+                      <p style={{ margin: 0 }}>{it.cj}</p>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+
+              {tab === 'eg' && it.eg?.length ? (
+                <div className="wisdom-panel" role="tabpanel" style={{ marginTop: 10 }}>
+                  {it.eg.map((e, k) => (
+                    <article key={k} className="cm eg-card">
+                      <header>
+                        <b>
+                          {e.by}، {e.book}
+                        </b>
+                        <span className={`cm-kind ${e.k}`}>{e.k === 'q' ? 'نقل مستقیم' : 'خلاصه'}</span>
+                      </header>
+                      <p className="eg-text">{e.tf ?? e.t}</p>
+                      {e.tf && (
+                        <p className="eg-orig" dir="ltr" lang="en">
+                          {e.t}
+                        </p>
+                      )}
+                      <p>{e.r}</p>
+                      <footer>
+                        <a href={e.u} target="_blank" rel="noopener noreferrer">
+                          {e.loc} ↗
+                        </a>
+                      </footer>
+                    </article>
+                  ))}
+                </div>
+              ) : null}
+
+              {tab === 'mirror' && it.mr && (
+                <div className="wisdom-panel" role="tabpanel" style={{ marginTop: 10 }}>
+                  <div className="ex-life">
+                    <h4 className="ex-h">از خودت بپرس</h4>
+                    <p>{it.mr}</p>
+                  </div>
+                  <AutoText label="پاسخ من" className="tb-answer" value={note?.answer ?? ''} placeholder="پاسخ من… (فقط روی دستگاه خودت ذخیره می‌شود)" onSave={(v) => save({ answer: v })} autoFocus={!note?.answer} />
+                </div>
+              )}
             </div>
-          ) : null}
+          )}
+
+          <div className="wisdom-footer-cta">
+            <button className="ask-btn" onClick={() => askAbout({ title: `${ctx.title}، شمارهٔ ${fa(it.n ?? n)}`, ar: (it.v ?? it.ar).replace(NUM, ''), fa: it.fa, plain: it.sm ?? it.nt, deep: it.dp, words: it.w, source: ctx.source, url: it.u, path: ctx.path })}>
+              {Icon.chat}
+              <span>گفت‌وگو دربارهٔ این سخن با هم‌صحبت مِشکات ←</span>
+            </button>
+
+            {it.x?.length ? (
+              <div className="tb-cross">
+                {it.x.map(([b, s, c, i, label]) => (
+                  <button key={`${b}-${i}`} className="link-btn" onClick={() => go(href.chapter(b, s, c, i))}>
+                    در {b === 'ghurar' ? 'غررالحکم' : 'نهج‌البلاغه'}، {label} ←
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </>
       ) : (
-        <p className="tb-pending">ترجمهٔ فارسی این متن هنوز آماده نیست.</p>
+        <p className="muted" style={{ margin: 0 }}>
+          ترجمهٔ فارسی این متن هنوز آماده نیست.
+        </p>
       )}
 
       {(writing || note?.note) && (

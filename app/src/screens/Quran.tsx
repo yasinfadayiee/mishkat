@@ -7,6 +7,7 @@ import { Load, LoadFail, Skeleton, useLoad } from '../load'
 import { MarkButton, ReaderShell } from '../reader'
 import { go, href, shareUrl } from '../router'
 import { copyText, shareCard, shareLink, toast } from '../share'
+import { bgQuranPavilion, OrnamentDivider, RubElHizb, TazhibCorner } from '../BrandLogo'
 import { fa, useStore } from '../store'
 import { Icon, Sheet } from '../ui'
 
@@ -14,7 +15,6 @@ const BISMILLAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَ
 type Mode = 'both' | 'ar' | 'fa'
 const pad = (n: number) => String(n).padStart(3, '0')
 
-/** قاریان (فایل‌های هر آیه از everyayah.com) */
 const RECITERS = [
   { id: 'Alafasy_128kbps', name: 'مشاری العفاسی' },
   { id: 'Parhizgar_48kbps', name: 'شهریار پرهیزگار' },
@@ -35,7 +35,15 @@ const readPrefs = (): PlayerPrefs => {
 }
 const audioUrl = (reciter: string, s: number, a: number) => `https://everyayah.com/data/${reciter}/${pad(s)}${pad(a)}.mp3`
 
-/** فهرست سوره‌ها: دو زبانهٔ «سوره» و «جزء»، «برو به آیه» و «ادامه از آیهٔ …» */
+const QUICK_SURAHS: [number, string, string][] = [
+  [36, 'یس', 'يس'],
+  [55, 'الرحمن', 'الرحمن'],
+  [67, 'الملک', 'الملك'],
+  [56, 'الواقعه', 'الواقعة'],
+  [18, 'الکهف', 'الكهف'],
+  [78, 'النبأ', 'النبإ'],
+]
+
 export function Quran() {
   const list = useLoad(loadSurahs, [])
   const juz = useLoad(loadJuz, [])
@@ -58,91 +66,109 @@ export function Quran() {
   }
 
   return (
-    <div className="fade-up">
-      <header className="quiet-head" data-art="quran">
-        <div className="eyebrow">قرآن کریم</div>
-        <h1 className="h1">۱۱۴ سوره، با ترجمهٔ کامل</h1>
-        <p className="muted">متن عثمانی «تنزیل»، ترجمهٔ آیت‌الله مکارم شیرازی، تلاوت با پنج قاری</p>
+    <div>
+      <header className="mk-quran-hero" style={{ backgroundImage: `url(${bgQuranPavilion})` }}>
+        <TazhibCorner className="tc-tr" />
+        <TazhibCorner className="tc-bl" />
+        <div>
+          <div className="eyebrow">مصحف شریف</div>
+          <h1 className="h1" style={{ marginTop: 6 }}>
+            قرآن کریم (۱۱۴ سوره)
+          </h1>
+          <p style={{ margin: '8px 0 0', color: 'rgba(247,243,233,0.9)', maxWidth: 520 }}>
+            متن عثمانی «تنزیل»، ترجمهٔ روان آیت‌الله مکارم شیرازی، و تلاوت آیه‌به‌آیه با پنج قاری برجسته
+          </p>
+          {last && (
+            <button className="btn btn-gold" style={{ marginTop: 14 }} onClick={() => go(href.surah(last.sec, last.i))}>
+              {Icon.rahl} ادامه: {surahName(last.sec)}
+              {last.i ? `، آیهٔ ${fa(last.i)}` : ''} ←
+            </button>
+          )}
+        </div>
+
+        <form className="mk-jump-glass" onSubmit={(e) => (e.preventDefault(), jump())}>
+          <b>رفتن سریع به آیه</b>
+          <div className="mk-jump-row">
+            <select value={to.s} onChange={(e) => setTo({ ...to, s: Number(e.target.value) })} aria-label="سوره">
+              {SURAH_FA.map((n, k) => (
+                <option key={k} value={k + 1}>
+                  {fa(k + 1)}. {n}
+                </option>
+              ))}
+            </select>
+            <input inputMode="numeric" value={to.a} onChange={(e) => setTo({ ...to, a: e.target.value })} placeholder={count ? `۱ تا ${fa(count)}` : 'آیه'} aria-label="شمارهٔ آیه" />
+            <button className="btn btn-gold" type="submit">
+              گشودن
+            </button>
+          </div>
+        </form>
       </header>
 
-      {last && (
-        <button className="continue-card" onClick={() => go(href.surah(last.sec, last.i))}>
-          <span className="cc-icon">{Icon.rahl}</span>
-          <span className="cc-text">
-            <small>ادامهٔ خواندن</small>
-            <b>
-              {surahName(last.sec)}
-              {last.i ? `، از آیهٔ ${fa(last.i)}` : ''}
-            </b>
-          </span>
-          <span className="cc-go">{Icon.next}</span>
-        </button>
-      )}
+      <div className="mk-featured-surahs" aria-label="سوره‌های پرمراجعه">
+        {QUICK_SURAHS.map(([n, faTitle, arTitle]) => (
+          <button key={n} className="mk-fs-pill" onClick={() => go(href.surah(n))}>
+            <span>
+              <b>{faTitle}</b>
+              <small>سورهٔ {fa(n)}</small>
+            </span>
+            <span className="quran" lang="ar">
+              {arTitle}
+            </span>
+          </button>
+        ))}
+      </div>
 
-      <form className="goto-ayah" onSubmit={(e) => (e.preventDefault(), jump())}>
-        <b>برو به آیه</b>
-        <select value={to.s} onChange={(e) => setTo({ ...to, s: Number(e.target.value) })} aria-label="سوره">
-          {SURAH_FA.map((n, k) => (
-            <option key={k} value={k + 1}>
-              {fa(k + 1)}. {n}
-            </option>
-          ))}
-        </select>
-        <input inputMode="numeric" value={to.a} onChange={(e) => setTo({ ...to, a: e.target.value })} placeholder={count ? `آیه (۱ تا ${fa(count)})` : 'آیه'} aria-label="شمارهٔ آیه" />
-        <button className="btn btn-gold" type="submit">
-          برو
-        </button>
-      </form>
-
-      <div className="seg-tabs" role="tablist" aria-label="فهرست">
-        <button role="tab" aria-selected={tab === 'surah'} className={tab === 'surah' ? 'on' : ''} onClick={() => setTab('surah')}>
-          سوره
-        </button>
-        <button role="tab" aria-selected={tab === 'juz'} className={tab === 'juz' ? 'on' : ''} onClick={() => setTab('juz')}>
-          جزء
-        </button>
+      <div className="mk-toolbar-row">
+        <label className="mk-search-field">
+          {Icon.search}
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="جست‌وجوی نام یا شمارهٔ سوره؛ مثلاً «الرحمن» یا «۵۵»" aria-label="جست‌وجوی سوره" />
+        </label>
+        <div className="seg-tabs" role="tablist" aria-label="نوع فهرست">
+          <button role="tab" aria-selected={tab === 'surah'} className={tab === 'surah' ? 'on' : ''} onClick={() => setTab('surah')}>
+            ۱۱۴ سوره
+          </button>
+          <button role="tab" aria-selected={tab === 'juz'} className={tab === 'juz' ? 'on' : ''} onClick={() => setTab('juz')}>
+            ۳۰ جزء
+          </button>
+        </div>
       </div>
 
       {tab === 'surah' ? (
-        <>
-          <label className="lib-search">
-            {Icon.search}
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="نام یا شمارهٔ سوره؛ مثلاً «بقره»" aria-label="جست‌وجوی سوره" />
-          </label>
-          <Load r={list} what="فهرست سوره‌ها" skel={<Skeleton kind="list" rows={8} />}>
-            {() => (
-              <div className="surah-grid">
-                {shown.map((s) => (
-                  <button key={s.n} className="surah-row" onClick={() => go(href.surah(s.n))}>
-                    <span className="sr-n">{fa(s.n)}</span>
-                    <span className="sr-names">
-                      <b>{SURAH_FA[s.n - 1]}</b>
-                      <span className="sr-name quran" lang="ar">
-                        {s.name}
-                      </span>
+        <Load r={list} what="فهرست سوره‌ها" skel={<Skeleton kind="list" rows={8} />}>
+          {() => (
+            <div className="mk-surah-grid">
+              {shown.map((s) => (
+                <button key={s.n} className="mk-surah-card" onClick={() => go(href.surah(s.n))}>
+                  <RubElHizb n={fa(s.n)} />
+                  <span className="mk-sc-names">
+                    <b>{SURAH_FA[s.n - 1]}</b>
+                    <span className="mk-sc-meta">
+                      <span className={`mk-type-tag ${s.type === 'مکی' || s.type === 'Meccan' ? 'm' : 'd'}`}>{s.type === 'Meccan' ? 'مکی' : s.type === 'Medinan' ? 'مدنی' : s.type}</span>
+                      <span>{fa(s.count)} آیه</span>
                     </span>
-                    <small>
-                      {s.type}، {fa(s.count)} آیه
-                    </small>
-                  </button>
-                ))}
-              </div>
-            )}
-          </Load>
-        </>
+                  </span>
+                  <span className="mk-sc-ar quran" lang="ar">
+                    {s.name}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </Load>
       ) : (
         <Load r={juz} what="فهرست جزءها" skel={<Skeleton kind="list" rows={8} />}>
           {(rows) => (
-            <div className="surah-grid">
+            <div className="mk-surah-grid">
               {rows.map((j) => (
-                <button key={j.j} className="surah-row" onClick={() => go(href.surah(j.s, j.a > 1 ? j.a : undefined))}>
-                  <span className="sr-n">{fa(j.j)}</span>
-                  <span className="sr-names">
+                <button key={j.j} className="mk-surah-card" onClick={() => go(href.surah(j.s, j.a > 1 ? j.a : undefined))}>
+                  <RubElHizb n={fa(j.j)} />
+                  <span className="mk-sc-names">
                     <b>جزء {fa(j.j)}</b>
+                    <span className="mk-sc-meta">
+                      از سورهٔ {surahName(j.s)}، آیهٔ {fa(j.a)}
+                    </span>
                   </span>
-                  <small>
-                    از {surahName(j.s)}، آیهٔ {fa(j.a)}
-                  </small>
+                  <span style={{ color: 'var(--gold)' }}>{Icon.next}</span>
                 </button>
               ))}
             </div>
@@ -153,7 +179,6 @@ export function Quran() {
   )
 }
 
-/* ───────── پخش تلاوت ───────── */
 interface Play {
   playing: number | null
   start: (a: number) => void
@@ -192,7 +217,6 @@ function usePlayer(s: Surah | null, n: number, prefs: PlayerPrefs, range: { from
       }
     }
     const el = audio.current
-    // پس از پایان هر آیه: تکرار همان آیه، یا آیهٔ بعد، یا برگشت به آغاز بازه
     el.onended = () => {
       const { s, range, prefs } = st.current
       if (--st.current.left > 0) return start(a, false)
@@ -206,7 +230,6 @@ function usePlayer(s: Surah | null, n: number, prefs: PlayerPrefs, range: { from
     el.playbackRate = prefs.rate
     el.play().catch((e) => e.name !== 'AbortError' && stop())
     setPlaying(a)
-    // فایل آیهٔ بعد از پیش گرفته می‌شود تا میان آیه‌ها مکث نباشد
     if (a < s.ayahs.length) {
       next.current ??= new Audio()
       next.current.preload = 'auto'
@@ -221,7 +244,6 @@ function usePlayer(s: Surah | null, n: number, prefs: PlayerPrefs, range: { from
 
   const ref = useRef({ start, stop, playing })
   ref.current = { start, stop, playing }
-  // کنترل از صفحهٔ قفل گوشی
   useEffect(() => {
     if (!('mediaSession' in navigator)) return
     const ms = navigator.mediaSession
@@ -229,7 +251,7 @@ function usePlayer(s: Surah | null, n: number, prefs: PlayerPrefs, range: { from
       try {
         ms.setActionHandler(a, h)
       } catch {
-        /* پشتیبانی نمی‌شود */
+        /* ignore */
       }
     }
     set('play', () => (audio.current?.src ? (audio.current.play(), setPlaying(ref.current.playing ?? 1)) : ref.current.start(1)))
@@ -256,7 +278,6 @@ function usePlayer(s: Surah | null, n: number, prefs: PlayerPrefs, range: { from
   }
 }
 
-/** خواندن یک سوره */
 export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; onClose: () => void }) {
   const r = useLoad(() => loadSurah(n), [n])
   const s = r.data
@@ -275,7 +296,7 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
     try {
       localStorage.setItem(PREF, JSON.stringify(next))
     } catch {
-      /* بدون ذخیره */
+      /* ignore */
     }
   }
 
@@ -291,7 +312,6 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
     } else scroller.current?.scrollTo({ top: 0 })
   }, [s, n, ayah])
 
-  // «ادامهٔ مطالعه» آیه‌ای را که بالای صفحه است نگه می‌دارد
   useEffect(() => {
     const el = scroller.current
     if (!el || !s) return
@@ -308,7 +328,6 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
     return () => (el.removeEventListener('scroll', onScroll), clearTimeout(t))
   }, [s, n])
 
-  // در متن تنزیل، آیهٔ اول هر سوره (جز فاتحه و توبه) با بسم‌الله آغاز می‌شود؛ بسم‌الله جدا در سربرگ می‌آید
   const stripBasmala = (ar: string) => {
     const w = ar.split(' ')
     return norm(w.slice(0, 4).join(' ')) === norm(BISMILLAH) ? w.slice(4).join(' ') : ar
@@ -320,13 +339,12 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
     return (
       <div className="q-marker" aria-label="نشانهٔ تنزیل">
         {x.j ? `آغاز جزء ${fa(x.j)}` : ''}
-        {x.j && x.h ? '، ' : ''}
+        {x.j && x.h ? ' · ' : ''}
         {x.h ? `حزب ${fa(x.h)}` : ''}
       </div>
     )
   }
 
-  // در حالت «عربی»، پخش فقط با نگه‌داشتن انگشت روی آیه (نه با لمس ساده)
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const holdProps = (k: number) => ({
     onPointerDown: () => (hold.current = setTimeout(() => player.start(k), 600)),
@@ -346,7 +364,7 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
     const c = ctxOf(k)
     return [
       ['sound', 'شنیدن از این آیه', () => player.start(k)],
-      ['chat', 'بپرس از هوش مصنوعی', () => askAbout({ title: c.title, ar: c.ar, fa: c.f, source: `${c.title}؛ متن تنزیل، ترجمهٔ آیت‌الله مکارم شیرازی`, path: c.url.replace(/^.*#/, '') })],
+      ['chat', 'بپرس از هم‌صحبت', () => askAbout({ title: c.title, ar: c.ar, fa: c.f, source: `${c.title}؛ متن تنزیل، ترجمهٔ آیت‌الله مکارم شیرازی`, path: c.url.replace(/^.*#/, '') })],
       ['pen', p.notes[c.key]?.note ? 'ویرایش یادداشت من' : 'یادداشت من', () => setWriting(k)],
       ['card', 'کارت تصویری برای فرستادن', () => shareCard({ ar: c.ar, fa: c.f, source: c.title, shelf: 'quran' })],
       ['copy', 'رونوشت آیه و ترجمه', () => copyText(`${c.ar}\n\n${c.f}\n\n${c.title}`, 'آیه رونوشت شد')],
@@ -359,7 +377,7 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
     <ReaderShell
       tone="quran"
       title={surahName(n)}
-      sub={s ? `${fa(s.ayahs.length)} آیه، ${s.type === 'Meccan' ? 'مکی' : 'مدنی'}` : undefined}
+      sub={s ? `${fa(s.ayahs.length)} آیه · ${s.type === 'Meccan' ? 'مکی' : 'مدنی'}` : undefined}
       prev={n > 1 ? () => go(href.surah(n - 1), true) : null}
       next={n < 114 ? () => go(href.surah(n + 1), true) : null}
       onClose={onClose}
@@ -376,13 +394,17 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
     >
       <div className="reader-body quran-body">
         <header className="surah-head">
+          <TazhibCorner className="tc-tr" />
+          <TazhibCorner className="tc-tl" />
+          <TazhibCorner className="tc-br" />
+          <TazhibCorner className="tc-bl" />
           <div className="surah-frame">
             <span className="quran" lang="ar">
               {s?.name}
             </span>
           </div>
-          <p className="muted">
-            {surahName(n)}، سورهٔ {fa(n)} قرآن
+          <p className="muted" style={{ margin: '10px 0 0' }}>
+            {surahName(n)} · سورهٔ {fa(n)} قرآن کریم
           </p>
           {s && n !== 1 && n !== 9 && <div className="bismillah quran">{BISMILLAH}</div>}
         </header>
@@ -407,16 +429,20 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
               const a = k + 1
               const key = `q:${n}:${a}`
               const note = p.notes[key]
+              const c = ctxOf(a)
               return (
                 <div key={k}>
                   {marker(a)}
                   <article id={`a-${a}`} className={`ayah ${player.playing === a ? 'playing' : ''}`}>
                     <div className="ayah-tools">
-                      <span className="ayah-badge">{fa(a)}</span>
+                      <RubElHizb n={fa(a)} />
                       {s.m?.[a]?.sj && <span className="chip sajda">آیهٔ سجده</span>}
                       <span style={{ flex: 1 }} />
                       <button className="mini-btn" onClick={() => player.toggle(a)} aria-label={player.playing === a ? 'توقف تلاوت' : 'شنیدن تلاوت'}>
                         {player.playing === a ? Icon.pause : Icon.sound}
+                      </button>
+                      <button className="mini-btn" onClick={() => askAbout({ title: c.title, ar: c.ar, fa: c.f, source: `${c.title}؛ متن تنزیل، ترجمهٔ آیت‌الله مکارم شیرازی`, path: c.url.replace(/^.*#/, '') })} aria-label="پرسش از هم‌صحبت">
+                        {Icon.chat}
                       </button>
                       <MarkButton on={p.marks.some((m) => m.key === key)} onClick={() => toggleMark({ key, title: `${surahName(n)}، آیهٔ ${fa(a)}`, text: f })} />
                       <button className="mini-btn" onClick={() => setMenu(a)} aria-label="کارهای دیگر با این آیه" aria-haspopup="dialog">
@@ -428,6 +454,7 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
                         {ar}
                       </p>
                     )}
+                    {mode === 'both' && <OrnamentDivider />}
                     <p className="ayah-fa">{f}</p>
                     {(writing === a || note?.note) && (
                       <div className="tb-mynote">
@@ -465,11 +492,11 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
             {Icon.next}
           </button>
           <span className="pb-label">
-            <b>{player.playing ? `آیهٔ ${fa(player.playing)}` : range ? `آیهٔ ${fa(range.from)} تا ${fa(range.to)}` : 'کل سوره'}</b>
+            <b>{player.playing ? `آیهٔ ${fa(player.playing)}` : range ? `آیهٔ ${fa(range.from)} تا ${fa(range.to)}` : 'تلاوت کل سوره'}</b>
             <small>
               {RECITERS.find((x) => x.id === prefs.reciter)?.name}
-              {prefs.rate !== 1 ? `، سرعت ${fa(prefs.rate)}` : ''}
-              {prefs.rep > 1 ? `، هر آیه ${fa(prefs.rep)} بار` : ''}
+              {prefs.rate !== 1 ? ` · سرعت ${fa(prefs.rate)}` : ''}
+              {prefs.rep > 1 ? ` · هر آیه ${fa(prefs.rep)} بار` : ''}
             </small>
           </span>
           <button className="icon-btn" onClick={() => setShowPlayer(true)} aria-label="قاری، سرعت و تکرار" aria-haspopup="dialog">
@@ -479,9 +506,9 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
       )}
 
       <Sheet open={showPlayer} onClose={() => setShowPlayer(false)} label="تنظیم تلاوت">
-        <h3 className="h2 sheet-title">تلاوت</h3>
+        <h3 className="h2 sheet-title">تنظیمات تلاوت</h3>
         <div className="player-set">
-          <label>
+          <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
             <span>قاری</span>
             <select value={prefs.reciter} onChange={(e) => savePrefs({ reciter: e.target.value })}>
               {RECITERS.map((x) => (
@@ -510,11 +537,11 @@ export function SurahReader({ n, ayah, onClose }: { n: number; ayah?: number; on
           <fieldset className="range-set">
             <legend>تکرار یک بازه برای حفظ</legend>
             <label>
-              از آیهٔ
+              از آیهٔ{' '}
               <input type="number" min={1} max={s?.ayahs.length} value={range?.from ?? 1} onChange={(e) => setRange({ from: Math.max(1, Number(e.target.value)), to: Math.max(Number(e.target.value), range?.to ?? 1), times: range?.times ?? 3 })} />
             </label>
             <label>
-              تا
+              تا{' '}
               <input type="number" min={1} max={s?.ayahs.length} value={range?.to ?? Math.min(5, s?.ayahs.length ?? 5)} onChange={(e) => setRange({ from: range?.from ?? 1, to: Math.min(s?.ayahs.length ?? 1, Number(e.target.value)), times: range?.times ?? 3 })} />
             </label>
             <label>
