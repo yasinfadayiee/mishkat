@@ -32,9 +32,23 @@ type Row = { sec: number; ch: number; i: number; n: number; fa: string; nf: stri
 const arKey = (t: string) => norm(t).replace(/[^ء-ۿ\s]/g, ' ').replace(/\s+/g, ' ')
 const shards = new Map<string, Promise<{ rows: Row[]; places: (sec: number, ch: number) => string }>>()
 
+const REMOTE_BOOKS = 'https://yasinfadayiee.github.io/mishkat/books/'
+
 const shard = (base: string, id: string) => {
   if (!shards.has(id)) {
-    const get = (f: string) => fetch(base + f).then((r) => (r.ok ? r.json() : Promise.reject(new Error(f))))
+    const get = async (f: string) => {
+      try {
+        const r = await fetch(base + f)
+        if (r.ok) return r.json()
+      } catch {
+        /* fallback به نسخهٔ آنلاین در نصاب سبک */
+      }
+      if (base !== REMOTE_BOOKS) {
+        const r2 = await fetch(REMOTE_BOOKS + f)
+        if (r2.ok) return r2.json()
+      }
+      throw new Error(f)
+    }
     const p = (async () => {
       if (id === 'quran') {
         const [raw, surahs] = await Promise.all([get('search/quran.json'), get('quran/index.json')])

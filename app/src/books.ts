@@ -146,17 +146,41 @@ export class LoadError extends Error {
   }
 }
 
+const REMOTE_BOOKS = 'https://yasinfadayiee.github.io/mishkat/books/'
 const cache = new Map<string, Promise<unknown>>()
 const load = <T>(file: string): Promise<T> => {
   if (!cache.has(file)) {
-    const p = fetch(`books/${file}`)
-      .catch(() => {
+    const fetchJson = async (): Promise<T> => {
+      try {
+        const local = await fetch(`books/${file}`)
+        if (local.ok) return (await local.json()) as T
+      } catch {
+        /* بررسی کش یا منبع آنلاین */
+      }
+      const remoteUrl = `${REMOTE_BOOKS}${file}`
+      try {
+        if (typeof caches !== 'undefined') {
+          const box = await caches.open('mishkat-books')
+          const hit = await box.match(remoteUrl)
+          if (hit) return (await hit.json()) as T
+          const res = await fetch(remoteUrl)
+          if (!res.ok) throw new LoadError(file, !navigator.onLine)
+          box.put(remoteUrl, res.clone()).catch(() => {})
+          return (await res.json()) as T
+        }
+      } catch (e) {
+        if (e instanceof LoadError) throw e
+      }
+      try {
+        const res = await fetch(remoteUrl)
+        if (!res.ok) throw new LoadError(file, !navigator.onLine)
+        return (await res.json()) as T
+      } catch (e) {
+        if (e instanceof LoadError) throw e
         throw new LoadError(file, true)
-      })
-      .then((r) => {
-        if (!r.ok) throw new LoadError(file, !navigator.onLine)
-        return r.json()
-      })
+      }
+    }
+    const p = fetchJson()
     // اگر نشد، دفعهٔ بعد دوباره تلاش شود
     p.catch(() => cache.delete(file))
     cache.set(file, p)

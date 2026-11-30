@@ -1,19 +1,25 @@
 {
   "name": "mishkat-desktop",
   "productName": "Mishkat",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "description": "مشکات — نور کلام برای زندگی",
   "author": "Mishkat",
   "main": "main.cjs",
   "private": true,
   "scripts": {
-    "sync": "node -e \"require('fs').cpSync('../app/dist','web',{recursive:true})\"",
+    "sync": "node -e \"require('fs').cpSync('../app/dist-native','web',{recursive:true})\"",
     "start": "npm run sync && electron .",
     "dist": "npm run sync && electron-builder --win nsis --x64"
   },
   "build": {
     "appId": "app.mishkat.desktop",
     "productName": "Mishkat",
+    "compression": "maximum",
+    "electronLanguages": [
+      "fa",
+      "en-US",
+      "ar"
+    ],
     "files": [
       "main.cjs",
       "web/**/*"
@@ -22,7 +28,7 @@
       "output": "release"
     },
     "win": {
-      "icon": "../app/public/icons/icon-512.png",
+      "icon": "../app/public/icons/app.ico",
       "target": "nsis"
     },
     "nsis": {

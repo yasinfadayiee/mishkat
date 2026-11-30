@@ -1,7 +1,7 @@
 {
   "appId": "app.mishkat.android",
   "appName": "مشکات",
-  "webDir": "dist",
+  "webDir": "dist-native",
   "backgroundColor": "#F7F3E9",
   "android": { "allowMixedContent": false }
 }
