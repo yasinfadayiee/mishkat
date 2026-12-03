@@ -4,6 +4,7 @@ import { chapterOf, lessonById } from '../data/lessons'
 import type { Lesson, Word } from '../data/types'
 import { fa, useStore } from '../store'
 import { LightDust, Ornament } from '../fx'
+import { LexiconInline } from '../LexiconAnalysis'
 import { useDisplay } from '../prefs'
 import { ArabicText, GradingChip, Icon, Recitation, useDialog } from '../ui'
 
@@ -130,7 +131,7 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
   }
 
   return (
-    <m.div ref={box} className="study" role="dialog" aria-modal="true" aria-label={lesson.title} data-dialog tabIndex={-1} style={{ ['--ts' as string]: scale }} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }}>
+    <m.div ref={box} className="study" role="dialog" aria-modal="true" aria-label={lesson.title} data-dialog tabIndex={-1} style={{ ['--ts' as string]: scale, ['--fa' as string]: scale, ['--ar' as string]: display.ar, ['--lh' as string]: display.lh }} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }}>
       <div className="study-progress">
         <b style={{ transform: `scaleX(${progress})` }} />
       </div>
@@ -228,6 +229,17 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
               </a>
             </div>
             <p className="muted tiny center">ترجمه: {s.translator}</p>
+            <LexiconInline
+              target={{
+                id: `l:${lesson.id}:main`,
+                title: `${lesson.title} (${s.ref})`,
+                ar: s.arabic,
+                fa: s.translation,
+                kind: s.kind,
+                source: `${s.ref}؛ ترجمه: ${s.translator}`,
+                words: lesson.words.map((w) => [w.ar, w.fa]),
+              }}
+            />
             {sh && (
               <m.blockquote className="essence" initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
                 <span>پیام اصلی</span>
@@ -248,6 +260,18 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
                       <div className="sp-card">
                         <ArabicText kind={s.kind} text={part.ar} className="sp-ar" />
                         <p className="sp-fa">{part.fa}</p>
+                        <LexiconInline
+                          compact
+                          target={{
+                            id: `l:${lesson.id}:p:${k}`,
+                            title: `${lesson.title} — بخش ${fa(k + 1)}`,
+                            ar: part.ar,
+                            fa: part.fa,
+                            kind: s.kind,
+                            source: s.ref,
+                            words: ws.map((w) => [w.ar, w.fa]),
+                          }}
+                        />
                         {ws.length > 0 && (
                           <div className="sp-words">
                             {ws.map((w, j) => (
@@ -361,6 +385,17 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
                   </div>
                   <ArabicText kind={x.school === 'quran' ? 'quran' : 'shia'} text={x.arabic} />
                   <p>{x.translation}</p>
+                  <LexiconInline
+                    compact
+                    target={{
+                      id: `l:${lesson.id}:par:${k}`,
+                      title: `${x.label} (${x.ref})`,
+                      ar: x.arabic,
+                      fa: x.translation,
+                      kind: x.school === 'quran' ? 'quran' : 'hadith',
+                      source: x.ref,
+                    }}
+                  />
                   <div className="source-line" style={{ justifyContent: 'flex-start' }}>
                     <span className="chip">{x.ref}</span>
                     {x.grading && <GradingChip g={x.grading} />}

@@ -4,6 +4,8 @@ import { loadChapter, loadToc, norm, savePlace, type BookMeta, type Item, type T
 import { Load, LoadFail, Skeleton, useLoad } from '../load'
 import { canOffline, downloadBook, mb, offlineCount, removeBook } from '../offline'
 import { askAbout } from '../chat'
+import { LexiconInline } from '../LexiconAnalysis'
+import type { LexiconTarget } from '../lexicon'
 import { useDisplay } from '../prefs'
 import { MarkButton, ReaderShell } from '../reader'
 import { go, href, shareUrl } from '../router'
@@ -368,9 +370,21 @@ function TextBlock({ it, n, showAr, marked, onMark, ctx }: { it: Item; n: number
   const note = p.notes[ctx.key]
   const [writing, setWriting] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [lexSeq, setLexSeq] = useState(0)
   const save = (patch: { note?: string; answer?: string }) => setNote(ctx.key, { title: ctx.title, text: it.sm ?? it.fa ?? it.ar, question: it.mr, ...patch })
-  const plain = `${it.ar.replace(NUM, '')}\n\n${it.fa ?? ''}\n\n${ctx.source}`
+  const cleanAr = (it.v ?? it.ar).replace(NUM, '').trim()
+  const plain = `${cleanAr}\n\n${it.fa ?? ''}\n\n${ctx.source}`
   const url = shareUrl(ctx.path)
+  const lexTarget: LexiconTarget = {
+    id: ctx.key,
+    title: `${ctx.title}، شمارهٔ ${fa(it.n ?? n)}`,
+    ar: cleanAr,
+    fa: it.fa,
+    kind: ctx.shelf === 'nahj' ? 'nahj' : 'hadith',
+    source: ctx.source,
+    words: it.w,
+    path: ctx.path,
+  }
 
   const hasEx = !!(it.ex || it.sm || it.nt)
   const hasDeep = !!(it.w?.length || it.dp)
@@ -391,6 +405,7 @@ function TextBlock({ it, n, showAr, marked, onMark, ctx }: { it: Item; n: number
   const pickTab = (id: TabId) => setTab((cur) => (cur === id ? null : id))
 
   const actions: [keyof typeof Icon, string, () => void][] = [
+    ['lexicon', 'واکاوی لغوی و بازترجمهٔ عمیق', () => setLexSeq((s) => s + 1)],
     ...(it.u ? ([['shield', 'سند: تطبیق با منبع', () => window.open(it.u, '_blank', 'noopener')]] as [keyof typeof Icon, string, () => void][]) : []),
     ...(it.fa ? ([['card', 'کارت تصویری برای فرستادن', () => shareCard({ ar: it.ar, gist: it.sm, fa: it.fa!, source: ctx.source, shelf: ctx.shelf })]] as [keyof typeof Icon, string, () => void][]) : []),
     ['pen', note?.note ? 'ویرایش یادداشت من' : 'یادداشت من', () => setWriting(true)],
@@ -410,6 +425,9 @@ function TextBlock({ it, n, showAr, marked, onMark, ctx }: { it: Item; n: number
           </span>
         ))}
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginInlineStart: 'auto', flexShrink: 0 }}>
+          <button className="mini-btn" aria-label="واکاوی لغوی و بازترجمهٔ عمیق" title="واکاوی لغوی و بازترجمهٔ عمیق" onClick={() => setLexSeq((s) => s + 1)}>
+            {Icon.lexicon}
+          </button>
           {it.fa && (
             <button className="mini-btn" aria-label="کارت تصویری" onClick={() => shareCard({ ar: it.ar, gist: it.sm, fa: it.fa!, source: ctx.source, shelf: ctx.shelf })}>
               {Icon.card}
@@ -441,6 +459,7 @@ function TextBlock({ it, n, showAr, marked, onMark, ctx }: { it: Item; n: number
           {showAr && <OrnamentDivider />}
           <div className="wisdom-fa-stage">
             <p className="tb-fa">{it.fa}</p>
+            <LexiconInline target={lexTarget} openSignal={lexSeq || undefined} />
           </div>
 
           {tabs.length > 0 && (
@@ -540,6 +559,19 @@ function TextBlock({ it, n, showAr, marked, onMark, ctx }: { it: Item; n: number
                         </p>
                       )}
                       <p style={{ margin: '6px 0 0' }}>{c.k === 'q' && c.ar ? `ترجمه: ${c.fa}` : c.fa}</p>
+                      {c.ar && (
+                        <LexiconInline
+                          compact
+                          target={{
+                            id: `${ctx.key}:cm:${k}`,
+                            title: `شرح ${c.n} بر ${ctx.title}`,
+                            ar: c.ar,
+                            fa: c.fa,
+                            kind: 'book',
+                            source: `${c.n}، ${c.b}`,
+                          }}
+                        />
+                      )}
                       <footer>
                         <a href={c.u} target="_blank" rel="noopener noreferrer">
                           {c.b}، ج {fa(c.v)}، ص {c.p.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)])} ↗
@@ -614,9 +646,12 @@ function TextBlock({ it, n, showAr, marked, onMark, ctx }: { it: Item; n: number
           </div>
         </>
       ) : (
-        <p className="muted" style={{ margin: 0 }}>
-          ترجمهٔ فارسی این متن هنوز آماده نیست.
-        </p>
+        <>
+          <p className="muted" style={{ margin: 0 }}>
+            ترجمهٔ فارسی این متن هنوز آماده نیست.
+          </p>
+          <LexiconInline target={lexTarget} openSignal={lexSeq || undefined} />
+        </>
       )}
 
       {(writing || note?.note) && (

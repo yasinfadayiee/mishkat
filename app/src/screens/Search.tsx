@@ -4,6 +4,8 @@ import { useSearch, type SearchHit } from '../search'
 import { surahName } from '../data/surah-fa'
 import { go, href } from '../router'
 import { fa } from '../store'
+import { LexiconInline } from '../LexiconAnalysis'
+import { resolveBookOrQuranTarget } from '../lexicon'
 import { TazhibCorner } from '../BrandLogo'
 import { Icon } from '../ui'
 
@@ -183,18 +185,35 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
                 </h2>
                 <div className="mk-marks-grid">
                   {shown.map((h) => (
-                    <button key={`${h.sec}:${h.ch}:${h.i}`} className="mark-row" onClick={() => open(h)}>
-                      <small>{place(h)}</small>
-                      {h.ar ? (
-                        <p className="arabic" lang="ar" style={{ fontSize: 19 }}>
-                          <Highlight text={snippet(h.ar, words)} words={words} />
-                        </p>
-                      ) : (
-                        <p>
-                          <Highlight text={snippet(h.fa, words)} words={words} />
-                        </p>
-                      )}
-                    </button>
+                    <article key={`${h.sec}:${h.ch}:${h.i}`} className="mark-row">
+                      <button type="button" className="mr-open" onClick={() => open(h)}>
+                        <small>{place(h)}</small>
+                        {h.ar ? (
+                          <p className="arabic" lang="ar" style={{ fontSize: 19 }}>
+                            <Highlight text={snippet(h.ar, words)} words={words} />
+                          </p>
+                        ) : (
+                          <p>
+                            <Highlight text={snippet(h.fa, words)} words={words} />
+                          </p>
+                        )}
+                      </button>
+                      <LexiconInline
+                        compact
+                        cacheHintId={h.book === 'quran' ? `q:${h.sec}:${h.i}` : `b:${h.book}:${h.i}`}
+                        resolveTarget={() =>
+                          resolveBookOrQuranTarget({
+                            book: h.book,
+                            sec: h.sec,
+                            ch: h.ch,
+                            i: h.i,
+                            title: `${title(h.book)} — ${place(h)}`,
+                            fa: h.fa || undefined,
+                            shelf: h.book === 'quran' ? 'quran' : meta?.shelf,
+                          })
+                        }
+                      />
+                    </article>
                   ))}
                 </div>
                 {list.length > shown.length && (

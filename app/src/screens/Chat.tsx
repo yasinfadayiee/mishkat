@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { bgChatCourtyard, MishkatEmblem, TazhibCorner } from '../BrandLogo'
 import { ask, CHAT_ERROR_TEXT, CHAT_URL, ChatError, deleteChat, getChat, loadChats, newId, saveChat, takePending, type Chat, type ChatErrorCode } from '../chat'
+import { LexiconInline } from '../LexiconAnalysis'
 import { go } from '../router'
 import { fa, useStore } from '../store'
 import { Icon } from '../ui'
@@ -208,6 +209,22 @@ export default function ChatScreen({ sub }: { sub?: string }) {
                   </p>
                 )}
                 {chat.ctx.fa && <p style={{ margin: '0 0 6px' }}>{chat.ctx.fa}</p>}
+                {chat.ctx.ar && (
+                  <LexiconInline
+                    compact
+                    variant="on-dark"
+                    target={{
+                      id: `chat:${chat.id}`,
+                      title: chat.ctx.title ?? chat.title,
+                      ar: chat.ctx.ar,
+                      fa: chat.ctx.fa,
+                      kind: 'book',
+                      source: chat.ctx.source,
+                      words: chat.ctx.words,
+                      path: chat.ctx.path,
+                    }}
+                  />
+                )}
                 <small>
                   {chat.ctx.source}
                   {chat.ctx.path && (

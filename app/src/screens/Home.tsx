@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { lastPlace, loadDay, loadIndex, type BookMeta, type DailyAyah, type DailySaying, type Place } from '../books'
 import { BookCover3D, coverGhurar, coverNahj, coverQuran, heroSanctuary, MishkatEmblem, OrnamentDivider, RubElHizb, TazhibCorner } from '../BrandLogo'
 import { askAbout } from '../chat'
+import { LexiconInline } from '../LexiconAnalysis'
 import { lessonCard } from '../data/lesson-index'
 import { situations } from '../data/paths'
 import { surahName } from '../data/surah-fa'
@@ -166,6 +167,19 @@ export function Home({ openPlace }: { openPlace: (p: Place) => void }) {
               <ArabicText kind="quran" text={ayah.ar} className="mk-daily-ar-emerald" />
               <OrnamentDivider />
               <p className="mk-daily-fa">{ayah.fa}</p>
+              <LexiconInline
+                compact
+                variant="on-dark"
+                target={{
+                  id: `q:${ayah.s}:${ayah.a}`,
+                  title: `${surahName(ayah.s)}، آیهٔ ${ayah.a.replace(/\d+/g, (x) => fa(Number(x)))}`,
+                  ar: ayah.ar,
+                  fa: ayah.fa,
+                  kind: 'quran',
+                  source: `${surahName(ayah.s)}، آیهٔ ${ayah.a}`,
+                  path: href.surah(ayah.s, ayahFirst || undefined),
+                }}
+              />
 
               <footer className="mk-stage-foot">
                 <Recitation surah={ayah.s} from={ayahFirst || 1} />
@@ -188,6 +202,18 @@ export function Home({ openPlace }: { openPlace: (p: Place) => void }) {
               <ArabicText kind="hadith" text={cleanSayingAr} className="mk-daily-ar-scroll" />
               <OrnamentDivider />
               <p className="mk-daily-fa">{saying.fa}</p>
+              <LexiconInline
+                compact
+                target={{
+                  id: sayKey,
+                  title: `نهج‌البلاغه، حکمت ${fa(saying.n)}`,
+                  ar: cleanSayingAr,
+                  fa: saying.fa,
+                  kind: 'nahj',
+                  source: `نهج‌البلاغه، حکمت ${fa(saying.n)}`,
+                  path: href.chapter('Nahj-al-Balagha-Radi', saying.sec, saying.ch, saying.i),
+                }}
+              />
               <div className="mk-daily-gist">
                 <small>جانِ کلام به زبان امروز</small>
                 {saying.sm}

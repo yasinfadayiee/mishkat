@@ -51,4 +51,4 @@ export function useDisplay(): [Display, (p: Partial<Display>) => void] {
 }
 
 /** متغیرهای CSS خوانشگر */
-export const displayVars = (d: Display) => ({ '--ts': d.fa, '--ts-ar': d.ar, '--lh': d.lh }) as React.CSSProperties
+export const displayVars = (d: Display) => ({ '--ts': d.fa, '--fa': d.fa, '--ts-ar': d.ar, '--ar': d.ar, '--lh': d.lh }) as React.CSSProperties

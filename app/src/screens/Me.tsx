@@ -8,6 +8,8 @@ import { DisplaySettings } from '../display'
 import { canRemind, scheduleReminders } from '../reminder'
 import { go, href } from '../router'
 import { fa, useStore, type ThemeId } from '../store'
+import { LexiconInline } from '../LexiconAnalysis'
+import { resolveKeyTarget } from '../lexicon'
 import { MishkatEmblem, MishkatLockup, TazhibCorner } from '../BrandLogo'
 import { Icon } from '../ui'
 import { VERSION } from '../version'
@@ -143,6 +145,7 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
                         {n.note && <p className="mn-note">{n.note}</p>}
                       </>
                     )}
+                    <LexiconInline compact cacheHintId={key} resolveTarget={() => resolveKeyTarget(key, n.title, n.text)} />
                     <div className="mr-tools">
                       <button className="link-btn" onClick={() => setEditing(editing === key ? null : key)}>
                         {editing === key ? 'تمام' : 'ویرایش'}
@@ -177,6 +180,7 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
                       <small>{m.title}</small>
                       <p>{m.text.length > 220 ? `${m.text.slice(0, 220)}…` : m.text}</p>
                     </button>
+                    <LexiconInline compact cacheHintId={m.key} resolveTarget={() => resolveKeyTarget(m.key, m.title, m.text)} />
                     <div className="mr-tools">
                       <button className="link-btn danger" onClick={() => confirm('نشان این متن برداشته شود؟') && toggleMark(m)}>
                         برداشتن نشان

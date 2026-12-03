@@ -6,6 +6,8 @@ import { ReaderShell } from '../reader'
 import { surahName } from '../data/surah-fa'
 import { go, href } from '../router'
 import { fa } from '../store'
+import { LexiconInline } from '../LexiconAnalysis'
+import { resolveBookOrQuranTarget } from '../lexicon'
 import { TazhibCorner } from '../BrandLogo'
 
 type Row = { book: string; sec: number; ch: number; i: number; n: number; fa: string; sm: string }
@@ -62,17 +64,34 @@ export function TopicReader({ id, onClose }: { id: string; onClose: () => void }
                 {title(b)} <small className="muted">{fa(total(b))} متن</small>
               </h2>
               {shown.map((r) => (
-                <button
-                  key={`${r.sec}:${r.ch}:${r.i}`}
-                  className="topic-item"
-                  onClick={() => go(b === 'quran' ? href.surah(r.sec, r.i) : href.chapter(b, r.sec, r.ch, r.i))}
-                >
-                  {r.sm && <b style={{ color: 'var(--em)' }}>{r.sm}</b>}
-                  <p style={{ margin: 0 }}>{r.fa.length > 260 ? `${r.fa.slice(0, 260)}…` : r.fa}</p>
-                  <small style={{ color: 'var(--gold)', fontWeight: 800 }}>
-                    {b === 'quran' ? `${surahName(r.sec)}، آیهٔ ${fa(r.n)}` : r.n ? `شمارهٔ ${fa(r.n)}` : 'در کتاب'} ←
-                  </small>
-                </button>
+                <article key={`${r.sec}:${r.ch}:${r.i}`} className="topic-item">
+                  <button
+                    type="button"
+                    className="topic-item-open"
+                    onClick={() => go(b === 'quran' ? href.surah(r.sec, r.i) : href.chapter(b, r.sec, r.ch, r.i))}
+                  >
+                    {r.sm && <b style={{ color: 'var(--em)' }}>{r.sm}</b>}
+                    <p style={{ margin: 0 }}>{r.fa.length > 260 ? `${r.fa.slice(0, 260)}…` : r.fa}</p>
+                    <small style={{ color: 'var(--gold)', fontWeight: 800 }}>
+                      {b === 'quran' ? `${surahName(r.sec)}، آیهٔ ${fa(r.n)}` : r.n ? `شمارهٔ ${fa(r.n)}` : 'در کتاب'} ←
+                    </small>
+                  </button>
+                  <LexiconInline
+                    compact
+                    cacheHintId={b === 'quran' ? `q:${r.sec}:${r.i}` : `b:${b}:${r.i}`}
+                    resolveTarget={() =>
+                      resolveBookOrQuranTarget({
+                        book: b,
+                        sec: r.sec,
+                        ch: r.ch,
+                        i: r.i,
+                        title: b === 'quran' ? `${surahName(r.sec)}، آیهٔ ${fa(r.n)}` : `${title(b)}${r.n ? `، شمارهٔ ${fa(r.n)}` : ''}`,
+                        fa: r.fa,
+                        shelf: shelf(b),
+                      })
+                    }
+                  />
+                </article>
               ))}
               {list.length > 6 && !more[b] && (
                 <button className="link-btn" onClick={() => setMore((x) => ({ ...x, [b]: true }))}>
