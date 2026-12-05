@@ -3,11 +3,13 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { findItem, loadIndex, type BookMeta, type Place } from './books'
 import { ErrorBoundary, LoadFail, Skeleton, useLoad } from './load'
 import { scheduleReminders } from './reminder'
+import { consumeMatchingSpot, flashRestoredElement } from './reading-spot'
 import { back, canGoBack, go, href, useRoute, type Tab } from './router'
 import { Home } from './screens/Home'
 import { onToast } from './share'
 import { StoreProvider, useStore } from './store'
-import { MishkatEmblem, MishkatLockup } from './BrandLogo'
+import { AmbientBackdrop, MishkatEmblem, MishkatLockup, sectionBackdropOf } from './BrandLogo'
+import { OfflineBanner } from './pwa'
 import { Girih, Icon } from './ui'
 import { VERSION } from './version'
 
@@ -27,24 +29,38 @@ const SearchPage = lazy(() => loadSearch().then((x) => ({ default: x.SearchPage 
 const LessonScreen = lazy(() => import('./screens/Lesson'))
 const TopicReader = lazy(() => import('./screens/Topics').then((x) => ({ default: x.TopicReader })))
 const ChatScreen = lazy(() => import('./screens/Chat'))
+const PrismScreen = lazy(() => import('./screens/Prism'))
 const Trust = lazy(() => import('./screens/Trust').then((x) => ({ default: x.Trust })))
 const Onboarding = lazy(() => import('./screens/Onboarding').then((x) => ({ default: x.Onboarding })))
 const Intro = lazy(() => import('./screens/Intro').then((x) => ({ default: x.Intro })))
 const prefetch = () => [loadBookScreens, loadQuran, loadLibrary, loadMe, loadSearch].forEach((f) => f().catch(() => {}))
 const loadMotion = () => import('./motion-features').then((x) => x.default)
 
-type NavTab = 'home' | 'quran' | 'library' | 'chat' | 'notes'
-const NAV: { id: NavTab; label: string; icon: keyof typeof Icon }[] = [
-  { id: 'home', label: 'خانه', icon: 'home' },
-  { id: 'quran', label: 'قرآن کریم', icon: 'rahl' },
-  { id: 'library', label: 'کتابخانه', icon: 'book' },
-  { id: 'chat', label: 'هم‌صحبت', icon: 'chat' },
-  { id: 'notes', label: 'دفتر من', icon: 'pen' },
+type NavTab = 'home' | 'quran' | 'library' | 'prism' | 'chat' | 'notes'
+const NAV: { id: NavTab; label: string; icon: keyof typeof Icon; mobile?: boolean }[] = [
+  { id: 'home', label: 'خانه', icon: 'home', mobile: true },
+  { id: 'quran', label: 'قرآن کریم', icon: 'rahl', mobile: true },
+  { id: 'library', label: 'کتابخانه', icon: 'book', mobile: true },
+  { id: 'prism', label: 'منشور واژگان', icon: 'lexicon', mobile: false },
+  { id: 'chat', label: 'هم‌صحبت', icon: 'chat', mobile: true },
+  { id: 'notes', label: 'دفتر من', icon: 'pen', mobile: true },
 ]
+const MOBILE_NAV = NAV.filter((n) => n.mobile !== false)
 const tabPath = (t: Tab) => (t === 'home' ? '/' : `/${t}`)
+
+const isAutostart = () => {
+  try {
+    if (new URLSearchParams(location.search).get('autostart') === '1') return true
+    const [, qs = ''] = location.hash.split('?')
+    return new URLSearchParams(qs).get('autostart') === '1'
+  } catch {
+    return false
+  }
+}
 
 const introSeen = () => {
   try {
+    if (isAutostart()) return true
     return sessionStorage.getItem('mishkat.intro') === '1'
   } catch {
     return false
@@ -120,17 +136,25 @@ function Shell() {
   const scrolls = useRef<Record<string, number>>({})
   const shown = useRef(tab)
   useLayoutEffect(() => {
-    if (shown.current === tab) return
-    scrolls.current[shown.current] = window.scrollY
-    shown.current = tab
-    const y = scrolls.current[tab] ?? 0
+    if (shown.current !== tab) {
+      scrolls.current[shown.current] = window.scrollY
+      shown.current = tab
+    }
+    if (view) return
+    const spot = consumeMatchingSpot(tabPath(tab))
+    const y = spot ? spot.scrollTop : (scrolls.current[tab] ?? 0)
     let n = 0
     const restore = () => {
       window.scrollTo({ top: y })
-      if (Math.abs(window.scrollY - y) > 2 && n++ < 20) requestAnimationFrame(restore)
+      if (Math.abs(window.scrollY - y) > 2 && n++ < 20) {
+        requestAnimationFrame(restore)
+      } else if (spot?.anchorSelector) {
+        const el = document.querySelector<HTMLElement>(spot.anchorSelector)
+        if (el) flashRestoredElement(el)
+      }
     }
     restore()
-  }, [tab])
+  }, [tab, view])
 
   useEffect(() => {
     import('./backup').then((b) => b.persistStorage())
@@ -191,7 +215,7 @@ function Shell() {
       </Suspense>
     )
 
-  if (!p.onboarded)
+  if (!p.onboarded && !isAutostart())
     return (
       <div className="mk-shell">
         <Girih id="g0" />
@@ -208,14 +232,14 @@ function Shell() {
       <a className="skip-link" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>
         رفتن به محتوا
       </a>
+      <AmbientBackdrop src={sectionBackdropOf(tab)} />
       <Girih />
+      <OfflineBanner />
 
       <div className="mk-header-wrap">
         <header className="mk-topbar" aria-label="ناوبری اصلی">
-          <button className="mk-brand-btn" onClick={() => go('/')} aria-label="بازگشت به خانه">
+          <button className="mk-brand-btn" onClick={() => go('/')} aria-label="مِشکات — بازگشت به خانه">
             <MishkatLockup variant="horizontal" tone="gold" size="sm" />
-            <span className="mk-brand-sep" aria-hidden="true" />
-            <span className="mk-brand-tag">کتابخانهٔ مستند قرآن، نهج‌البلاغه و حدیث</span>
           </button>
 
           <nav className="mk-nav-pills" role="tablist" aria-label="بخش‌های برنامه">
@@ -267,6 +291,7 @@ function Shell() {
             {tab === 'notes' && <Me openMark={openMark} />}
             {tab === 'settings' && <Settings />}
             {tab === 'search' && <SearchPage initial={route.q.get('q') ?? ''} />}
+            {tab === 'prism' && <PrismScreen initialRoot={route.q.get('r') ?? undefined} initialQuery={route.q.get('q') ?? undefined} />}
             {tab === 'trust' && <Trust back={() => back('/')} />}
           </m.div>
         </Suspense>
@@ -283,7 +308,7 @@ function Shell() {
       </footer>
 
       <nav className="mk-dock" role="tablist" aria-label="بخش‌های برنامه">
-        {NAV.map((n) => (
+        {MOBILE_NAV.map((n) => (
           <button key={n.id} role="tab" aria-selected={navOn(n.id)} aria-current={navOn(n.id) ? 'page' : undefined} className={navOn(n.id) ? 'on' : ''} onClick={() => go(tabPath(n.id))}>
             {Icon[n.icon]}
             <span>{n.label}</span>

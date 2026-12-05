@@ -9,7 +9,7 @@
 //   #/topic/sabr  #/lesson/<id>
 import { useEffect, useState } from 'react'
 
-export type Tab = 'home' | 'quran' | 'library' | 'chat' | 'notes' | 'search' | 'trust' | 'settings'
+export type Tab = 'home' | 'quran' | 'library' | 'chat' | 'notes' | 'search' | 'trust' | 'settings' | 'prism'
 export type View =
   | { kind: 'surah'; n: number; ayah?: number }
   | { kind: 'toc'; book: string }
@@ -26,7 +26,7 @@ export interface Route {
   path: string
 }
 
-const TABS: Tab[] = ['home', 'quran', 'library', 'chat', 'notes', 'search', 'trust', 'settings']
+const TABS: Tab[] = ['home', 'quran', 'library', 'chat', 'notes', 'search', 'trust', 'settings', 'prism']
 const num = (s?: string) => (s && /^\d+$/.test(s) ? Number(s) : undefined)
 
 export function parse(hash = location.hash): Route {
@@ -37,7 +37,11 @@ export function parse(hash = location.hash): Route {
   const path = `/${parts.join('/')}`
   const [head, a, b, c] = parts
   if (!head) return { tab: 'home', view: null, q, path }
-  if (head === 'quran' && num(a)) return { tab: null, view: { kind: 'surah', n: num(a)!, ayah: num(b) }, q, path }
+  if (head === 'quran' && num(a) !== undefined) {
+    const n = num(a)!
+    if (n >= 1 && n <= 114) return { tab: null, view: { kind: 'surah', n, ayah: num(b) }, q, path }
+    return { tab: 'quran', view: null, q, path }
+  }
   if (head === 'book' && a) {
     if (num(b) !== undefined && num(c) !== undefined) return { tab: null, view: { kind: 'chapter', book: a, sec: num(b)!, ch: num(c)!, focus: num(q.get('i') ?? undefined) }, q, path }
     return { tab: null, view: { kind: 'toc', book: a }, q, path }
@@ -55,6 +59,13 @@ export const href = {
   chapter: (book: string, sec: number, ch: number, focus?: number) => `/book/${book}/${sec}/${ch}${focus !== undefined ? `?i=${focus}` : ''}`,
   topic: (id: string) => `/topic/${id}`,
   lesson: (id: string) => `/lesson/${id}`,
+  prism: (rootId?: string, query?: string) => {
+    const params = new URLSearchParams()
+    if (rootId) params.set('r', rootId)
+    if (query) params.set('q', query)
+    const qs = params.toString()
+    return `/prism${qs ? `?${qs}` : ''}`
+  },
 }
 
 // پشتهٔ صفحه‌هایی که در همین اجرا دیده شده؛ برای این‌که «بستن» بداند پشت سرش چیزی هست یا نه
@@ -70,6 +81,17 @@ export function go(path: string, replace = false) {
     window.dispatchEvent(new HashChangeEvent('hashchange'))
   } else location.hash = path
 }
+
+/** جایگزینی بی‌صدای نشانی فعلی در تاریخچه (بدون رندر میانی اضافی پیش از رفتن به صفحهٔ دیگر) */
+export function replaceCurrentHash(path: string) {
+  if (typeof window === 'undefined' || path === current()) return
+  if (stack.length) stack[stack.length - 1] = path
+  else stack.push(path)
+  history.replaceState(history.state, '', `#${path}`)
+}
+
+/** نشانی یک پله عقب‌تر در پشتهٔ فعلی برنامه */
+export const previousPath = () => (stack.length > 1 ? stack[stack.length - 2] : undefined)
 
 /** یک پله برگشت؛ اگر پشت سر چیزی نیست، به fallback (یا خانه) */
 export function back(fallback = '/') {

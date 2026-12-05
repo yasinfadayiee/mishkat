@@ -1,26 +1,27 @@
-/* نشانه‌های طراحی و هویت بصری مِشکات — نگارش چهارم (نگارستان نور)
-   پالت رسمی برند:
-   - سبز زمردی تیره: #0B3D2E
-   - طلایی ملایم:     #D4AF37
-   - عاجی روشن:      #F7F3E9
-   - سرمه‌ای عمیق:   #0B1F44
-   - خاکستری زغالی:  #1F1F1F */
+/* ═══════════════════════════════════════════════════════════════════════════
+   مِشکات — نظام رنگ و نشانه‌های نگارستانی (نسخهٔ موزه‌ای لاجورد، زمرد و سمرقند)
+   معماری رنگ ۶۰-۳۰-۱۰:
+   - ۶۰٪ بوم خنثای اصیل (کاغذ دست‌ساز سمرقند / شبستان لاجورد عمیق)
+   - ۳۰٪ سطوح ساختاری و خطوط مویین (۱px ظریف، بدون سایه‌های کدر)
+   - ۱۰٪ کانون‌های فاخر (زمرد شاهی #0A3B2C، لاجورد صفوی #0C2348، زر ورق #C99E32 و فیروزهٔ نیشابور #0E6B74)
+   ═══════════════════════════════════════════════════════════════════════════ */
 :root {
-  --em: #0b3d2e;
-  --em-deep: #06251b;
-  --em-mid: #12543f;
-  --em-bright: #1b7357;
-  --navy: #0b1f44;
-  --navy-deep: #06132b;
-  --navy-mid: #16366e;
-  --gold-brand: #d4af37;
-  --gold-hi: #f2da8a;
-  --gold-deep: #9c7615;
-  --ivory: #f7f3e9;
-  --ivory-pure: #fffefa;
-  --jade-soft: #e7f2ec;
-  --jade-border: rgba(11, 61, 46, 0.22);
-  --charcoal: #1f1f1f;
+  --em: #0a3b2c;
+  --em-deep: #052219;
+  --em-mid: #11523e;
+  --em-bright: #197055;
+  --navy: #0c2348;
+  --navy-deep: #061226;
+  --navy-mid: #173a73;
+  --turquoise: #0e6b74;
+  --gold-brand: #c99e32;
+  --gold-hi: #f1d98c;
+  --gold-deep: #8f6910;
+  --ivory: #faf7f0;
+  --ivory-pure: #fffefb;
+  --jade-soft: #eaf3ee;
+  --jade-border: rgba(10, 59, 44, 0.16);
+  --charcoal: #151918;
 
   --sp-1: 4px;
   --sp-2: 8px;
@@ -29,134 +30,134 @@
   --sp-5: 24px;
   --sp-6: 32px;
   --r-card: 22px;
-  --r-btn: 14px;
+  --r-btn: 13px;
   --fs-min: 12.5px;
   --fs-sm: 14px;
   --fs-body: 16px;
   --fs-lg: 18px;
 }
 
-/* عاجی مشکات — پوستهٔ اصلی برند با سطوح زمردی، سرمه‌ای و طلایی */
+/* ۱. کاغذ سمرقند و لاجورد — پوستهٔ روزِ موزه‌ای با گرمای اصیل کاغذ نسخ خطی */
 :root,
 :root[data-theme='paper'] {
-  --bg0: #efe8d8;
-  --bg1: #f7f3e9;
-  --bg2: #e3ece6;
-  --card: #fffdf7;
-  --card-solid: #fffdf7;
+  --bg0: #f2ece0;
+  --bg1: #faf7f0;
+  --bg2: #ebe3d3;
+  --card: #fffdf9;
+  --card-solid: #fffdf9;
   --card-hi: #ffffff;
-  --line: rgba(11, 61, 46, 0.14);
-  --line-strong: rgba(212, 175, 55, 0.56);
-  --ink: #1f1f1f;
-  --ink-2: #2e3834;
-  --muted: #4d5953;
-  --gold: #9a7414;
-  --gold-2: #7b5b0a;
-  --gold-soft: rgba(212, 175, 55, 0.17);
-  --accent: #0b3d2e;
-  --accent-soft: rgba(11, 61, 46, 0.09);
-  --pattern: rgba(11, 61, 46, 0.055);
-  --glow: rgba(212, 175, 55, 0.22);
-  --shadow: 0 18px 40px -16px rgba(11, 31, 68, 0.14), 0 4px 12px rgba(11, 61, 46, 0.06);
-  --shadow-sm: 0 8px 20px -8px rgba(11, 31, 68, 0.11);
-  --emerald-glow: #0b3d2e;
-  --rose: #922b21;
-  --azure: #0b1f44;
-  --violet: #4b3582;
-  --sky-a: #f7f3e9;
-  --sky-b: #e9efe9;
+  --line: rgba(12, 35, 72, 0.1);
+  --line-strong: rgba(186, 140, 38, 0.36);
+  --ink: #151918;
+  --ink-2: #2a3330;
+  --muted: #55605c;
+  --gold: #8c660e;
+  --gold-2: #6e4f07;
+  --gold-soft: rgba(201, 158, 50, 0.14);
+  --accent: #0a3b2c;
+  --accent-soft: rgba(10, 59, 44, 0.07);
+  --pattern: rgba(12, 35, 72, 0.04);
+  --glow: rgba(201, 158, 50, 0.2);
+  --shadow: 0 20px 44px -20px rgba(12, 35, 72, 0.13), 0 4px 12px rgba(10, 59, 44, 0.04);
+  --shadow-sm: 0 8px 22px -10px rgba(12, 35, 72, 0.09);
+  --emerald-glow: #0a3b2c;
+  --rose: #942921;
+  --azure: #0c2348;
+  --violet: #46327d;
+  --sky-a: #faf7f0;
+  --sky-b: #eee6d6;
   color-scheme: light;
 }
 
-/* مرمر روشن */
+/* ۲. تالار مرمر و فیروزه — مینیمال، خنک و بسیار شفاف برای مطالعهٔ طولانی */
 :root[data-theme='white'] {
-  --bg0: #f2f1ec;
-  --bg1: #ffffff;
-  --bg2: #eaf0ed;
+  --bg0: #f2f4f6;
+  --bg1: #fcfcfd;
+  --bg2: #e8edf0;
   --card: #ffffff;
   --card-solid: #ffffff;
-  --card-hi: #fcf9f2;
-  --line: rgba(11, 31, 68, 0.13);
-  --line-strong: rgba(212, 175, 55, 0.52);
-  --ink: #1a1f24;
-  --ink-2: #2f3842;
-  --muted: #505a63;
-  --gold: #947012;
-  --gold-2: #765609;
-  --gold-soft: rgba(212, 175, 55, 0.15);
-  --accent: #0b3d2e;
-  --accent-soft: rgba(11, 61, 46, 0.08);
-  --pattern: rgba(11, 31, 68, 0.045);
-  --glow: rgba(212, 175, 55, 0.18);
-  --shadow: 0 16px 36px -14px rgba(11, 31, 68, 0.12), 0 4px 10px rgba(31, 31, 31, 0.04);
-  --shadow-sm: 0 8px 18px -8px rgba(11, 31, 68, 0.09);
-  --emerald-glow: #0b3d2e;
-  --rose: #922b21;
-  --azure: #0b1f44;
-  --violet: #4b3582;
-  --sky-a: #ffffff;
-  --sky-b: #edf3f0;
+  --card-hi: #f8fafb;
+  --line: rgba(12, 35, 72, 0.09);
+  --line-strong: rgba(14, 107, 116, 0.3);
+  --ink: #111822;
+  --ink-2: #283342;
+  --muted: #515d6b;
+  --gold: #88630d;
+  --gold-2: #6b4c06;
+  --gold-soft: rgba(201, 158, 50, 0.13);
+  --accent: #0b463b;
+  --accent-soft: rgba(11, 70, 59, 0.07);
+  --pattern: rgba(12, 35, 72, 0.035);
+  --glow: rgba(14, 107, 116, 0.16);
+  --shadow: 0 18px 40px -18px rgba(12, 35, 72, 0.1), 0 3px 9px rgba(17, 24, 34, 0.04);
+  --shadow-sm: 0 8px 20px -10px rgba(12, 35, 72, 0.08);
+  --emerald-glow: #0b463b;
+  --rose: #942921;
+  --azure: #0c2348;
+  --violet: #46327d;
+  --sky-a: #fcfcfd;
+  --sky-b: #edf2f4;
   color-scheme: light;
 }
 
-/* زمرد ملایم */
+/* ۳. باغ فین و یشم — الهام‌گرفته از کاشی‌های یشمی و سروستان آرام */
 :root[data-theme='sage'] {
-  --bg0: #dce8e0;
-  --bg1: #eef5f0;
-  --bg2: #d3e4da;
-  --card: #f8fcf9;
-  --card-solid: #f8fcf9;
+  --bg0: #e2ece6;
+  --bg1: #f1f7f3;
+  --bg2: #d7e5dd;
+  --card: #fbfdfc;
+  --card-solid: #fbfdfc;
   --card-hi: #ffffff;
-  --line: rgba(11, 61, 46, 0.16);
-  --line-strong: rgba(212, 175, 55, 0.56);
-  --ink: #13221c;
-  --ink-2: #273b33;
-  --muted: #42594f;
-  --gold: #8e6b10;
-  --gold-2: #6f5209;
-  --gold-soft: rgba(212, 175, 55, 0.18);
-  --accent: #0b3d2e;
-  --accent-soft: rgba(11, 61, 46, 0.1);
-  --pattern: rgba(11, 61, 46, 0.06);
-  --glow: rgba(212, 175, 55, 0.2);
-  --shadow: 0 16px 36px -14px rgba(11, 61, 46, 0.15), 0 4px 10px rgba(11, 61, 46, 0.05);
-  --shadow-sm: 0 8px 18px -8px rgba(11, 61, 46, 0.11);
-  --emerald-glow: #0b3d2e;
-  --rose: #922b21;
-  --azure: #0b1f44;
-  --violet: #4b3582;
-  --sky-a: #eef5f0;
-  --sky-b: #dce8e0;
+  --line: rgba(10, 59, 44, 0.12);
+  --line-strong: rgba(186, 140, 38, 0.36);
+  --ink: #10211a;
+  --ink-2: #243a31;
+  --muted: #435c52;
+  --gold: #87630d;
+  --gold-2: #694b06;
+  --gold-soft: rgba(201, 158, 50, 0.15);
+  --accent: #0a3b2c;
+  --accent-soft: rgba(10, 59, 44, 0.08);
+  --pattern: rgba(10, 59, 44, 0.048);
+  --glow: rgba(201, 158, 50, 0.18);
+  --shadow: 0 18px 40px -18px rgba(10, 59, 44, 0.14), 0 4px 10px rgba(10, 59, 44, 0.04);
+  --shadow-sm: 0 8px 20px -10px rgba(10, 59, 44, 0.1);
+  --emerald-glow: #0a3b2c;
+  --rose: #942921;
+  --azure: #0c2348;
+  --violet: #46327d;
+  --sky-a: #f1f7f3;
+  --sky-b: #e2ece6;
   color-scheme: light;
 }
 
-/* شبستان زمرد و لاجورد */
+/* ۴. شبستان لاجورد و زر — پوستهٔ شبِ سلطنتی با لاجورد عمیق، زمرد و طلای کهن */
 :root[data-theme='night'] {
-  --bg0: #040d1b;
-  --bg1: #07162e;
-  --bg2: #062118;
-  --card: #0c1f3a;
-  --card-solid: #0c1f3a;
-  --card-hi: #122a4c;
-  --line: rgba(212, 175, 55, 0.24);
-  --line-strong: rgba(212, 175, 55, 0.58);
-  --ink: #f7f3e9;
-  --ink-2: #e4dccb;
-  --muted: #b5c0bc;
-  --gold: #e5c354;
-  --gold-2: #f4dc8c;
-  --gold-soft: rgba(212, 175, 55, 0.18);
-  --accent: #4cd0a0;
-  --accent-soft: rgba(76, 208, 160, 0.14);
-  --pattern: rgba(212, 175, 55, 0.06);
-  --glow: rgba(212, 175, 55, 0.18);
-  --shadow: 0 22px 48px -14px rgba(0, 0, 0, 0.65);
-  --shadow-sm: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
-  --emerald-glow: #4cd0a0;
-  --rose: #f1948a;
-  --azure: #7cb2ff;
-  --violet: #b69ef5;
-  --sky-a: #091d3b;
-  --sky-b: #051812;
+  --bg0: #050b16;
+  --bg1: #081223;
+  --bg2: #0a1b2b;
+  --card: #0d1c33;
+  --card-solid: #0d1c33;
+  --card-hi: #132746;
+  --line: rgba(225, 188, 92, 0.17);
+  --line-strong: rgba(225, 188, 92, 0.42);
+  --ink: #faf6ee;
+  --ink-2: #e6dfd1;
+  --muted: #a3b3c4;
+  --gold: #ebd078;
+  --gold-2: #f6e3a1;
+  --gold-soft: rgba(225, 188, 92, 0.15);
+  --accent: #5ad4aa;
+  --accent-soft: rgba(90, 212, 170, 0.13);
+  --pattern: rgba(225, 188, 92, 0.05);
+  --glow: rgba(225, 188, 92, 0.18);
+  --shadow: 0 24px 52px -16px rgba(2, 6, 15, 0.72);
+  --shadow-sm: 0 12px 28px -12px rgba(2, 6, 15, 0.56);
+  --emerald-glow: #5ad4aa;
+  --rose: #f39c93;
+  --azure: #84b8ff;
+  --violet: #bda7f8;
+  --sky-a: #0a1b36;
+  --sky-b: #061814;
   color-scheme: dark;
 }

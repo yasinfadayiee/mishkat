@@ -3,8 +3,9 @@ import { loadIndex, loadToc, type BookMeta, type Toc } from '../books'
 import { PLANS, planDays, type Plan } from '../data/plans'
 import { Skeleton } from '../load'
 import { go, href } from '../router'
+import { bgNahjAlcove } from '../BrandLogo'
 import { fa, useStore } from '../store'
-import { Icon, Sheet } from '../ui'
+import { ConfirmSheet, Icon, Sheet } from '../ui'
 
 type Loaded = { plan: Plan; meta: BookMeta; book: Toc; days: [number, number][][] }
 
@@ -37,6 +38,7 @@ function usePlans(ids: string[], enabled: boolean) {
 export function PlanSection() {
   const { p, stopPlan, togglePlanDay } = useStore()
   const [picking, setPicking] = useState(false)
+  const [stopping, setStopping] = useState<Plan | null>(null)
   const active = PLANS.filter((x) => p.programs[x.id])
   const loaded = usePlans(
     active.map((x) => x.id),
@@ -44,7 +46,8 @@ export function PlanSection() {
   )
 
   return (
-    <div className="mk-plan-compass">
+    <div className="mk-plan-compass" style={{ backgroundImage: `url(${bgNahjAlcove})` }}>
+      <div className="mk-plan-compass-veil" aria-hidden="true" />
       {active.map((plan) => {
         const l = loaded[plan.id]
         if (!l) return <Skeleton key={plan.id} kind="card" />
@@ -74,7 +77,7 @@ export function PlanSection() {
                   <button className="btn btn-gold" onClick={() => togglePlanDay(plan.id, day)}>
                     این روز را خواندم
                   </button>
-                  <button className="link-btn" style={{ color: 'var(--gold-hi)' }} onClick={() => confirm('این برنامه کنار گذاشته شود؟') && stopPlan(plan.id)}>
+                  <button className="link-btn" style={{ color: 'var(--gold-hi)' }} onClick={() => setStopping(plan)}>
                     کنار گذاشتن
                   </button>
                 </div>
@@ -125,6 +128,17 @@ export function PlanSection() {
       )}
 
       <PlanPicker open={picking} onClose={() => setPicking(false)} />
+      <ConfirmSheet
+        open={Boolean(stopping)}
+        title="کنار گذاشتن برنامهٔ مطالعه"
+        body={stopping ? `برنامهٔ «${stopping.title}» از فهرست برنامه‌های فعال کنار گذاشته شود؟` : undefined}
+        confirmLabel="کنار گذاشتن"
+        danger
+        onConfirm={() => {
+          if (stopping) stopPlan(stopping.id)
+        }}
+        onClose={() => setStopping(null)}
+      />
     </div>
   )
 }

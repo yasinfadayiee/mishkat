@@ -1,0 +1,8 @@
+{
+  "name": "مشکات",
+  "description": "مشکات — آموزش ساده و مستند قرآن، نهج‌البلاغه و احادیث برای زندگی روزمره",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

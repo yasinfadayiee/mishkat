@@ -10,25 +10,33 @@ import { go, href } from '../router'
 import { fa, useStore, type ThemeId } from '../store'
 import { LexiconInline } from '../LexiconAnalysis'
 import { resolveKeyTarget } from '../lexicon'
-import { MishkatEmblem, MishkatLockup, TazhibCorner } from '../BrandLogo'
-import { Icon } from '../ui'
+import { bgMeDesk, lessonArtOf, MishkatEmblem, MishkatLockup, TazhibCorner } from '../BrandLogo'
+import { PWAInstallCard } from '../pwa'
+import { ConfirmSheet, Icon } from '../ui'
 import { VERSION } from '../version'
 
 const THEMES: { id: ThemeId; name: string; colors: string[] }[] = [
-  { id: 'paper', name: 'عاجی مشکات', colors: ['#F7F3E9', '#0B3D2E', '#D4AF37'] },
-  { id: 'white', name: 'مرمر روشن', colors: ['#FFFFFF', '#0B3D2E', '#0B1F44'] },
-  { id: 'sage', name: 'زمرد ملایم', colors: ['#EDF3EE', '#0B3D2E', '#D4AF37'] },
-  { id: 'night', name: 'شب زمردی', colors: ['#0B1F44', '#0B3D2E', '#D4AF37'] },
+  { id: 'paper', name: 'کاغذ سمرقند', colors: ['#FAF7F0', '#0A3B2C', '#C99E32'] },
+  { id: 'white', name: 'مرمر و فیروزه', colors: ['#FCFCFD', '#0B463B', '#0E6B74'] },
+  { id: 'sage', name: 'باغ فین و یشم', colors: ['#F1F7F3', '#0A3B2C', '#C99E32'] },
+  { id: 'night', name: 'شبستان لاجورد', colors: ['#081223', '#0D1C33', '#EBD078'] },
 ]
 
 const bookOf = (key: string) => (key.startsWith('q:') ? 'quran' : key.split(':')[1])
 const when = (iso: string) => new Date(iso).toLocaleDateString('fa-IR')
 
 export function Me({ openMark }: { openMark: (key: string) => void }) {
-  const { p, set, setNote, toggleMark } = useStore()
+  const { p, set, setNote, toggleMark, toggleWord } = useStore()
   const [q, setQ] = useState('')
   const [book, setBook] = useState<string | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
+  const [confirmState, setConfirmState] = useState<{
+    title: string
+    body?: string
+    confirmLabel?: string
+    danger?: boolean
+    action: () => void
+  } | null>(null)
   const [titles, setTitles] = useState<Record<string, string>>({ quran: 'قرآن کریم' })
   useEffect(() => {
     loadIndex()
@@ -42,12 +50,21 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
     .filter(([key, n]) => match(key, n.title, n.text, n.note, n.answer))
   const marks = p.marks.filter((m) => match(m.key, m.title, m.text))
   const journal = book ? [] : p.journal.filter((j) => !k || norm(j.text).includes(k))
+  const savedWords = useMemo(
+    () =>
+      book
+        ? []
+        : (p.savedWords ?? []).filter(
+            (w) => !k || norm([w.word, w.root, w.lexical, w.inContext, w.trap, w.source].filter(Boolean).join(' ')).includes(k),
+          ),
+    [book, k, p.savedWords],
+  )
   const books = useMemo(() => [...new Set([...Object.keys(p.notes), ...p.marks.map((m) => m.key)].map(bookOf))], [p.notes, p.marks])
-  const empty = !Object.keys(p.notes).length && !p.marks.length && !p.journal.length
+  const empty = !Object.keys(p.notes).length && !p.marks.length && !p.journal.length && !(p.savedWords ?? []).length
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <header className="mk-section-hero emerald-veil" style={{ background: 'linear-gradient(125deg, #07291e, #0b3d2e 55%, #0b1f44)', marginBottom: 0 }}>
+      <header className="mk-section-hero navy-veil" style={{ backgroundImage: `url(${bgMeDesk})`, marginBottom: 0 }}>
         <TazhibCorner className="tc-tr" />
         <TazhibCorner className="tc-bl" />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
@@ -57,9 +74,14 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
               {p.name ? `دفتر ${p.name}` : 'دفتر من'}
             </h1>
           </div>
-          <button className="btn btn-gold" onClick={() => go('/settings')}>
-            {Icon.gear} تنظیمات و پوسته
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <button className="btn btn-ghost" onClick={() => go(href.prism())}>
+              {Icon.lexicon} منشور واژگان
+            </button>
+            <button className="btn btn-gold" onClick={() => go('/settings')}>
+              {Icon.gear} تنظیمات و پوسته
+            </button>
+          </div>
         </div>
         <div className="mk-me-stats">
           <div className="mk-me-stat">
@@ -69,6 +91,10 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
           <div className="mk-me-stat">
             <b>{fa(p.marks.length)}</b>
             <span>متنِ نشان‌شده</span>
+          </div>
+          <div className="mk-me-stat">
+            <b>{fa((p.savedWords ?? []).length)}</b>
+            <span>واژهٔ ذخیره‌شده</span>
           </div>
           <div className="mk-me-stat">
             <b>{fa(p.journal.length)}</b>
@@ -82,17 +108,22 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
           <MishkatEmblem tone={p.theme === 'night' ? 'gold' : 'emerald'} size={64} />
           <b>دفترت هنوز خالی است</b>
           <p className="muted" style={{ maxWidth: 460, margin: 0 }}>
-            هنگام خواندن، هر متنی را که به دلت نشست با دکمهٔ نشان نگه دار، یا زیرش برای خودت یادداشت بنویس. همه این‌جا جمع می‌شود.
+            هنگام خواندن، هر متنی را که به دلت نشست با دکمهٔ نشان نگه دار، واژه‌های کلیدی را به واژه‌نامهٔ شخصی‌ات اضافه کن، یا زیر هر آیه و حکمت یادداشت بنویس.
           </p>
-          <button className="btn btn-gold" onClick={() => go(href.chapter('Nahj-al-Balagha-Radi', 2, 0))}>
-            از این‌جا شروع کن: حکمت‌های نهج‌البلاغه ←
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+            <button className="btn btn-gold" onClick={() => go(href.chapter('Nahj-al-Balagha-Radi', 2, 0))}>
+              از این‌جا شروع کن: حکمت‌های نهج‌البلاغه ←
+            </button>
+            <button className="btn btn-ghost" onClick={() => go(href.prism())}>
+              {Icon.lexicon} آزمایشگاه منشور واژگان
+            </button>
+          </div>
         </div>
       ) : (
         <>
           <label className="mk-search-field">
             {Icon.search}
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="جست‌وجو در یادداشت‌ها و نشان‌های من…" aria-label="جست‌وجو در دفتر" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="جست‌وجو در یادداشت‌ها، واژگان و نشان‌های من…" aria-label="جست‌وجو در دفتر" />
           </label>
           {books.length > 1 && (
             <div className="filter-row" role="group" aria-label="فیلتر کتاب" style={{ margin: 0 }}>
@@ -105,6 +136,69 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
                 </button>
               ))}
             </div>
+          )}
+
+          {savedWords.length > 0 && (
+            <section aria-label="واژه‌نامهٔ شخصی من">
+              <div className="mk-sec-head">
+                <div>
+                  <h2>واژه‌نامهٔ شخصی من</h2>
+                  <p>{fa(savedWords.length)} واژه و ریشهٔ عربیِ اندوخته‌شده از کارگاه بازترجمه و منشور واژگان</p>
+                </div>
+                <button className="link-btn" onClick={() => go(href.prism())}>
+                  منشور واژگان ←
+                </button>
+              </div>
+              <div className="mk-vocab-grid">
+                {savedWords.map((w) => {
+                  const bareWord = w.word.replace(/[ً-ٰٟۖ-ۭـ«»()﴿﴾،؛.:!؟?]/g, '').trim()
+                  return (
+                    <article key={w.key} className="mk-vocab-card">
+                      <header className="mk-vc-head">
+                        <b className="mk-vc-ar" lang="ar">
+                          {w.word}
+                        </b>
+                        {w.root && <span className="lex-root">{w.root}</span>}
+                      </header>
+                      {w.lexical && (
+                        <p className="mk-vc-line">
+                          <small>در لغت کهن:</small> {w.lexical}
+                        </p>
+                      )}
+                      {w.inContext && (
+                        <p className="mk-vc-line">
+                          <small>معنای دقیق در متن:</small> {w.inContext}
+                        </p>
+                      )}
+                      {w.trap && (
+                        <p className="lex-word-trap">
+                          <small>دام ترجمه:</small> {w.trap}
+                        </p>
+                      )}
+                      <footer className="mk-vc-foot">
+                        {w.source && <small className="muted">{w.source}</small>}
+                        <div className="mk-vc-actions">
+                          <button
+                            type="button"
+                            className="link-btn"
+                            onClick={() => go(w.path || href.prism(undefined, bareWord))}
+                          >
+                            {w.path?.startsWith('/prism') ? 'گشودن در منشور واژگان ←' : 'مشاهده در متن ←'}
+                          </button>
+                          <button
+                            type="button"
+                            className="link-btn danger"
+                            onClick={() => toggleWord(w)}
+                          >
+                            حذف
+                          </button>
+                        </div>
+                      </footer>
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
           )}
 
           {notes.length > 0 && (
@@ -145,16 +239,29 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
                         {n.note && <p className="mn-note">{n.note}</p>}
                       </>
                     )}
-                    <LexiconInline compact cacheHintId={key} resolveTarget={() => resolveKeyTarget(key, n.title, n.text)} />
+                    <LexiconInline
+                      compact
+                      cacheHintId={key}
+                      resolveTarget={async () => {
+                        const t = await resolveKeyTarget(key, n.title, n.text)
+                        return t ? { ...t, path: '/notes' } : null
+                      }}
+                    />
                     <div className="mr-tools">
                       <button className="link-btn" onClick={() => setEditing(editing === key ? null : key)}>
                         {editing === key ? 'تمام' : 'ویرایش'}
                       </button>
                       <button
                         className="link-btn danger"
-                        onClick={() => {
-                          if (confirm('این یادداشت پاک شود؟ این کار برگشت ندارد.')) setNote(key, { title: n.title, text: n.text, note: '', answer: '' })
-                        }}
+                        onClick={() =>
+                          setConfirmState({
+                            title: 'حذف یادداشت',
+                            body: 'این یادداشت پاک شود؟ این کار برگشت ندارد.',
+                            confirmLabel: 'حذف یادداشت',
+                            danger: true,
+                            action: () => setNote(key, { title: n.title, text: n.text, note: '', answer: '' }),
+                          })
+                        }
                       >
                         حذف
                       </button>
@@ -180,9 +287,27 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
                       <small>{m.title}</small>
                       <p>{m.text.length > 220 ? `${m.text.slice(0, 220)}…` : m.text}</p>
                     </button>
-                    <LexiconInline compact cacheHintId={m.key} resolveTarget={() => resolveKeyTarget(m.key, m.title, m.text)} />
+                    <LexiconInline
+                      compact
+                      cacheHintId={m.key}
+                      resolveTarget={async () => {
+                        const t = await resolveKeyTarget(m.key, m.title, m.text)
+                        return t ? { ...t, path: '/notes' } : null
+                      }}
+                    />
                     <div className="mr-tools">
-                      <button className="link-btn danger" onClick={() => confirm('نشان این متن برداشته شود؟') && toggleMark(m)}>
+                      <button
+                        className="link-btn danger"
+                        onClick={() =>
+                          setConfirmState({
+                            title: 'برداشتن نشان',
+                            body: 'نشان این متن از دفترت برداشته شود؟',
+                            confirmLabel: 'برداشتن نشان',
+                            danger: true,
+                            action: () => toggleMark(m),
+                          })
+                        }
+                      >
                         برداشتن نشان
                       </button>
                     </div>
@@ -207,7 +332,18 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
                       <p style={{ whiteSpace: 'pre-line' }}>{j.text}</p>
                     </button>
                     <div className="mr-tools">
-                      <button className="link-btn danger" onClick={() => confirm('این نوشته پاک شود؟') && set((x) => ({ ...x, journal: x.journal.filter((y) => y !== j) }))}>
+                      <button
+                        className="link-btn danger"
+                        onClick={() =>
+                          setConfirmState({
+                            title: 'حذف نوشته',
+                            body: 'این نوشته از دفتر درس‌نامه‌ها پاک شود؟',
+                            confirmLabel: 'حذف نوشته',
+                            danger: true,
+                            action: () => set((x) => ({ ...x, journal: x.journal.filter((y) => y !== j) })),
+                          })
+                        }
+                      >
                         حذف
                       </button>
                     </div>
@@ -217,7 +353,7 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
             </section>
           )}
 
-          {!notes.length && !marks.length && !journal.length && <p className="muted center">چیزی با این جست‌وجو پیدا نشد.</p>}
+          {!notes.length && !marks.length && !journal.length && !savedWords.length && <p className="muted center">چیزی با این جست‌وجو پیدا نشد.</p>}
         </>
       )}
 
@@ -232,7 +368,7 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
               return (
                 l && (
                   <button key={id} className="saved-card" onClick={() => go(href.lesson(id))}>
-                    <span className="saved-art" style={{ backgroundImage: `url(${l.cover})` }} />
+                    <span className="saved-art" style={{ backgroundImage: `url(${lessonArtOf(id)})` }} />
                     <b>{l.title}</b>
                     <small className="muted">{l.ref}</small>
                   </button>
@@ -260,6 +396,15 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
           </ul>
         </section>
       )}
+      <ConfirmSheet
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        body={confirmState?.body}
+        confirmLabel={confirmState?.confirmLabel}
+        danger={confirmState?.danger}
+        onConfirm={() => confirmState?.action()}
+        onClose={() => setConfirmState(null)}
+      />
     </div>
   )
 }
@@ -268,6 +413,7 @@ export function Settings() {
   const { p, set } = useStore()
   const file = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
+  const [pendingRestore, setPendingRestore] = useState<{ data: Record<string, string>; summary: string } | null>(null)
   useEffect(() => {
     persistStorage()
   }, [])
@@ -276,7 +422,11 @@ export function Settings() {
     try {
       const data = parseBackup(await f.text())
       const n = JSON.parse(data['mishkat.progress.v1'])
-      if (confirm(`همهٔ دادهٔ فعلی با این پشتیبان جایگزین شود؟\n${fa(Object.keys(n.notes ?? {}).length)} یادداشت و ${fa((n.marks ?? []).length)} نشان در این فایل هست.`)) restoreBackup(data)
+      setMsg('')
+      setPendingRestore({
+        data,
+        summary: `همهٔ دادهٔ فعلی با این فایل پشتیبان جایگزین می‌شود.\n${fa(Object.keys(n.notes ?? {}).length)} یادداشت و ${fa((n.marks ?? []).length)} نشان در این فایل هست.`,
+      })
     } catch (e) {
       setMsg((e as Error).message || 'فایل خوانده نشد')
     }
@@ -284,7 +434,7 @@ export function Settings() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <header className="mk-section-hero emerald-veil" style={{ background: 'linear-gradient(125deg, #0b1f44, #0b3d2e)', marginBottom: 0 }}>
+      <header className="mk-section-hero navy-veil" style={{ backgroundImage: `url(${bgMeDesk})`, marginBottom: 0 }}>
         <TazhibCorner className="tc-tr" />
         <TazhibCorner className="tc-bl" />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
@@ -376,7 +526,17 @@ export function Settings() {
             <button className="btn btn-ghost" onClick={() => exportNotes(p)}>
               {Icon.pen} خروجی دفتر برای چاپ
             </button>
-            <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
+            <input
+              ref={file}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(e) => {
+                const chosen = e.target.files?.[0]
+                if (chosen) void restore(chosen)
+                e.target.value = ''
+              }}
+            />
           </div>
           {msg && (
             <p className="warn-text" role="alert">
@@ -384,12 +544,26 @@ export function Settings() {
             </p>
           )}
         </section>
+
+        <PWAInstallCard />
       </div>
+
+      <ConfirmSheet
+        open={Boolean(pendingRestore)}
+        title="بازگردانی از فایل پشتیبان"
+        body={pendingRestore?.summary}
+        confirmLabel="جایگزینی و بازگردانی"
+        danger
+        onConfirm={() => {
+          if (pendingRestore) restoreBackup(pendingRestore.data)
+        }}
+        onClose={() => setPendingRestore(null)}
+      />
 
       <section className="mk-set-card">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <MishkatLockup variant="horizontal" tone={p.theme === 'night' ? 'gold' : 'emerald'} size="sm" />
-          <span className="chip ok">نسخهٔ {VERSION}</span>
+          <small className="mk-ver-meta">نسخهٔ {VERSION}</small>
         </div>
         <p style={{ marginTop: 12 }}>
           متن قرآن از تنزیل با ترجمهٔ آیت‌الله مکارم شیرازی؛ احادیث شیعه از پایگاه ثقلین؛ غررالحکم و تحف‌العقول از پیکرهٔ OpenITI؛ صحیفهٔ سجادیه از ویکی‌نبشتهٔ عربی؛ تلاوت از EveryAyah.

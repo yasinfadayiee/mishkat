@@ -1,5 +1,5 @@
 import { m, useMotionValue, useSpring, useTransform } from 'framer-motion'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -32,7 +32,17 @@ export function LightDust({ density = 46, className = '' }: { density?: number; 
       t: Math.random() * Math.PI * 2,
     }))
     let raf = 0
+    let inView = true
+    const running = () => !reduced() && inView && !document.hidden
+    const stop = () => {
+      if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
     const tick = () => {
+      raf = 0
+      if (!running()) return
       ctx.clearRect(0, 0, w, h)
       for (const p of P) {
         p.y -= p.v
@@ -53,9 +63,27 @@ export function LightDust({ density = 46, className = '' }: { density?: number; 
       }
       raf = requestAnimationFrame(tick)
     }
-    if (!reduced()) tick()
+    const sync = () => {
+      if (running()) {
+        if (!raf) raf = requestAnimationFrame(tick)
+      } else {
+        stop()
+      }
+    }
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(([entry]) => {
+            inView = entry?.isIntersecting ?? true
+            sync()
+          })
+        : null
+    io?.observe(c)
+    document.addEventListener('visibilitychange', sync)
+    sync()
     return () => {
-      cancelAnimationFrame(raf)
+      stop()
+      io?.disconnect()
+      document.removeEventListener('visibilitychange', sync)
       ro.disconnect()
     }
   }, [density])
@@ -92,7 +120,17 @@ export function Stars({ count = 120 }: { count?: number }) {
     const S = Array.from({ length: count }, () => ({ x: Math.random(), y: Math.random() * 0.75, r: Math.random() * 1.2 + 0.2, t: Math.random() * 6 }))
     let shoot = { x: 0, y: 0, life: 0 }
     let raf = 0
+    let inView = true
+    const running = () => !reduced() && inView && !document.hidden
+    const stop = () => {
+      if (raf) {
+        cancelAnimationFrame(raf)
+        raf = 0
+      }
+    }
     const tick = () => {
+      raf = 0
+      if (!running()) return
       ctx.clearRect(0, 0, w, h)
       for (const s of S) {
         s.t += 0.03
@@ -120,8 +158,14 @@ export function Stars({ count = 120 }: { count?: number }) {
       }
       raf = requestAnimationFrame(tick)
     }
-    if (!reduced()) tick()
-    else {
+    const sync = () => {
+      if (running()) {
+        if (!raf) raf = requestAnimationFrame(tick)
+      } else {
+        stop()
+      }
+    }
+    if (reduced()) {
       for (const s of S) {
         ctx.fillStyle = '#fff6df'
         ctx.beginPath()
@@ -129,10 +173,22 @@ export function Stars({ count = 120 }: { count?: number }) {
         ctx.fill()
       }
     }
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(([entry]) => {
+            inView = entry?.isIntersecting ?? true
+            sync()
+          })
+        : null
+    io?.observe(c)
+    document.addEventListener('visibilitychange', sync)
+    sync()
     const ro = new ResizeObserver(resize)
     ro.observe(c)
     return () => {
-      cancelAnimationFrame(raf)
+      stop()
+      io?.disconnect()
+      document.removeEventListener('visibilitychange', sync)
       ro.disconnect()
     }
   }, [count])
@@ -142,19 +198,20 @@ export function Stars({ count = 120 }: { count?: number }) {
 /* ───────── قاب محراب: کارت به شکل قوس جناغی با لبهٔ طلایی ───────── */
 const ARCH = 'M0,200 L0,62 C0,30 26,12 50,0 C74,12 100,30 100,62 L100,200 Z'
 export function ArchFrame({ children, className = '', glow = false }: { children: ReactNode; className?: string; glow?: boolean }) {
+  const gradId = useId()
   return (
     <div className={`arch ${glow ? 'arch-glow' : ''} ${className}`}>
       <div className="arch-clip">{children}</div>
       <svg className="arch-line" viewBox="0 0 100 200" preserveAspectRatio="none" aria-hidden>
         <defs>
-          <linearGradient id="archGold" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#fff0c2" />
             <stop offset="0.35" stopColor="#e6c27d" />
             <stop offset="0.7" stopColor="#a8772f" />
             <stop offset="1" stopColor="#f3d999" />
           </linearGradient>
         </defs>
-        <path d={ARCH} fill="none" stroke="url(#archGold)" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
+        <path d={ARCH} fill="none" stroke={`url(#${gradId})`} strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
         <path d={ARCH} fill="none" stroke="rgba(255,240,200,.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(4 6) scale(.92 .95)" />
       </svg>
     </div>

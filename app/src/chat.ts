@@ -1,6 +1,7 @@
 // گفت‌وگو با هوش مصنوعی: تاریخچه فقط روی همین دستگاه می‌ماند (localStorage) و پرسش‌ها از راه واسطِ سمت سرور فرستاده می‌شوند.
 // کلید API در برنامه نیست؛ فقط نشانی واسط (VITE_CHAT_URL) هنگام ساخت برنامه داده می‌شود.
 import { go } from './router'
+import { captureActiveReadingSpot } from './reading-spot'
 
 /** متنی که گفت‌وگو درباره‌اش است: همان چیزی که خواننده روی صفحه می‌بیند، با نشانی منبع */
 export interface ChatCtx {
@@ -14,6 +15,8 @@ export interface ChatCtx {
   url?: string
   /** نشانی همین متن در برنامه، برای برگشتن به آن */
   path?: string
+  /** سلکتور دقیق قطعه در صفحه برای درخشش و بازیابی جایگاه اسکرول */
+  anchorSelector?: string
 }
 export interface ChatMsg {
   role: 'user' | 'assistant'
@@ -29,7 +32,18 @@ export interface Chat {
 
 const KEY = 'mishkat.chats'
 const KEEP = 40
-export const CHAT_URL = String(import.meta.env.VITE_CHAT_URL ?? '').replace(/\/$/, '')
+function resolveChatUrl(): string {
+  if (typeof window !== 'undefined') {
+    const { protocol, hostname } = window.location
+    // در نسخهٔ وبِ سرور کامل مِشکات، همیشه از مسیر هم‌دامنهٔ /api استفاده می‌شود تا خطای CORS رخ ندهد
+    if ((protocol === 'http:' || protocol === 'https:') && !hostname.endsWith('.github.io')) {
+      return '/api'
+    }
+  }
+  return String(import.meta.env?.VITE_CHAT_URL || '/api').replace(/\/$/, '')
+}
+
+export const CHAT_URL = resolveChatUrl()
 
 export function loadChats(): Chat[] {
   try {
@@ -54,7 +68,12 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 // متنی که دکمهٔ «بپرس» کنارش زده شده، تا صفحهٔ گفت‌وگو باز شود
 let pending: ChatCtx | null = null
 export function askAbout(ctx: ChatCtx) {
-  pending = ctx
+  const spot = captureActiveReadingSpot({
+    path: ctx.path,
+    label: ctx.title || ctx.source,
+    anchorSelector: ctx.anchorSelector,
+  })
+  pending = { ...ctx, path: spot?.path ?? ctx.path }
   go('/chat/new')
 }
 export const takePending = () => {
@@ -72,13 +91,13 @@ export class ChatError extends Error {
   }
 }
 export const CHAT_ERROR_TEXT: Record<ChatErrorCode, string> = {
-  offline: 'اینترنت وصل نیست. گفت‌وگو به اینترنت نیاز دارد؛ بقیهٔ برنامه بدون اینترنت هم کار می‌کند. پرسشت پاک نشده، بعد از وصل شدن دوباره بفرست.',
-  unset: 'گفت‌وگو هنوز در این نسخه راه‌اندازی نشده است.',
-  daily_user: 'سقف پرسش‌های امروزت پر شده است. فردا دوباره می‌توانی بپرسی.',
-  daily_total: 'گفت‌وگو امروز به سقف استفادهٔ کل برنامه رسیده است. فردا دوباره باز می‌شود.',
-  busy: 'سرور گفت‌وگو الان شلوغ است. کمی بعد دوباره بفرست.',
-  refusal: 'به این پرسش نمی‌توانم جواب بدهم. آن را جور دیگری بپرس.',
-  failed: 'پاسخ نرسید. دوباره بفرست.',
+  offline: 'اینترنت وصل نیست. این بخش برای واکاوی تازه به اتصال نیاز دارد؛ بقیهٔ برنامه و متون ذخیره‌شده بدون اینترنت کار می‌کنند.',
+  unset: 'سرویس هوش مصنوعی سرور در این محیط هنوز فعال نشده است (کلید سرویس در بخش Secrets سرور تنظیم نشده است).',
+  daily_user: 'سقف درخواست‌های امروزت پر شده است. فردا دوباره می‌توانی امتحان کنی.',
+  daily_total: 'سرویس امروز به سقف استفادهٔ کل برنامه رسیده است. فردا دوباره باز می‌شود.',
+  busy: 'سرور هم‌اکنون شلوغ است. کمی بعد دوباره تلاش کن.',
+  refusal: 'به این درخواست نمی‌توانم پاسخ بدهم. عبارت دیگری را امتحان کن.',
+  failed: 'پاسخ کامل نرسید. دوباره تلاش کن.',
 }
 
 /** پرسش را می‌فرستد و تکه‌های پاسخ را همان‌طور که می‌رسند برمی‌گرداند */
@@ -87,7 +106,7 @@ export async function* ask(msgs: ChatMsg[], ctx: ChatCtx | undefined, signal: Ab
   if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new ChatError('offline')
   let res: Response
   try {
-    const { path: _path, ...context } = ctx ?? {}
+    const { path: _path, anchorSelector: _anchor, ...context } = ctx ?? {}
     res = await fetch(`${CHAT_URL}/chat`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: msgs, context: ctx ? context : undefined }), signal })
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
@@ -98,7 +117,9 @@ export async function* ask(msgs: ChatMsg[], ctx: ChatCtx | undefined, signal: Ab
       .json()
       .then((x: { error?: string }) => x.error)
       .catch(() => undefined)
-    throw new ChatError(code === 'daily_user' || code === 'daily_total' ? code : res.status >= 500 ? 'busy' : 'failed')
+    throw new ChatError(
+      code === 'daily_user' || code === 'daily_total' || code === 'unset' ? code : res.status >= 500 ? 'busy' : 'failed',
+    )
   }
   const reader = res.body.getReader()
   const dec = new TextDecoder()
@@ -115,7 +136,7 @@ export async function* ask(msgs: ChatMsg[], ctx: ChatCtx | undefined, signal: Ab
       if (!line.startsWith('data:')) continue
       const ev = JSON.parse(line.slice(5)) as { t?: string; done?: boolean; error?: string }
       if (ev.t) yield ev.t
-      if (ev.error) throw new ChatError(ev.error === 'refusal' || ev.error === 'busy' ? ev.error : 'failed')
+      if (ev.error) throw new ChatError(ev.error === 'refusal' || ev.error === 'busy' || ev.error === 'unset' ? ev.error : 'failed')
       if (ev.done) finished = true
     }
   }

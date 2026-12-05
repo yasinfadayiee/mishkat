@@ -39,7 +39,7 @@ export async function downloadBook(id: string, toc: Toc, onProgress: (done: numb
       const f = todo[next++]
       let target = localAbs(f)
       let res = await fetch(f, { signal }).catch(() => null)
-      if (!res || !res.ok) {
+      if (!res || !res.ok || !(res.headers.get('content-type') ?? '').includes('json')) {
         target = remoteAbs(f)
         res = await fetch(target, { signal })
         if (!res.ok) throw new Error(f)

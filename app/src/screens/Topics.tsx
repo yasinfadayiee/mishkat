@@ -1,22 +1,33 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { loadIndex, loadTopic, type BookMeta } from '../books'
 import { LoadFail, Skeleton, useLoad } from '../load'
 import { TOPICS } from '../data/topics'
 import { ReaderShell } from '../reader'
+import { applyRestoredScroll, consumeMatchingSpot, getViewState, saveViewState, setScrollTopInstant } from '../reading-spot'
 import { surahName } from '../data/surah-fa'
 import { go, href } from '../router'
 import { fa } from '../store'
 import { LexiconInline } from '../LexiconAnalysis'
 import { resolveBookOrQuranTarget } from '../lexicon'
-import { TazhibCorner } from '../BrandLogo'
+import { bgTopicsGarden, TazhibCorner } from '../BrandLogo'
 
 type Row = { book: string; sec: number; ch: number; i: number; n: number; fa: string; sm: string }
 
 export function TopicReader({ id, onClose }: { id: string; onClose: () => void }) {
-  const topic = TOPICS.find((t) => t.id === id)!
+  const topic = TOPICS.find((t) => t.id === id)
+  useEffect(() => {
+    if (!topic) go('/library/topics', true)
+  }, [topic])
+  if (!topic) return null
+  return <TopicReaderBody id={id} topic={topic} onClose={onClose} />
+}
+
+function TopicReaderBody({ id, topic, onClose }: { id: string; topic: (typeof TOPICS)[number]; onClose: () => void }) {
+  const topicPath = href.topic(id)
+  const scroller = useRef<HTMLDivElement>(null)
   const [books, setBooks] = useState<BookMeta[]>([])
   const r = useLoad(() => loadTopic(id), [id])
-  const [more, setMore] = useState<Record<string, boolean>>({})
+  const [more, setMore] = useState<Record<string, boolean>>(() => (getViewState(topicPath)?.extra?.more as Record<string, boolean>) ?? {})
   useEffect(() => {
     loadIndex()
       .then((x) => setBooks(x.books))
@@ -34,10 +45,41 @@ export function TopicReader({ id, onClose }: { id: string; onClose: () => void }
   const title = (b: string) => (b === 'quran' ? 'قرآن کریم' : (books.find((x) => x.id === b)?.title ?? b))
   const shelf = (b: string) => (b === 'quran' ? 'quran' : books.find((x) => x.id === b)?.shelf)
 
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el || !rows) return
+    const spot = consumeMatchingSpot(topicPath)
+    if (spot) {
+      applyRestoredScroll(el, spot)
+      return
+    }
+    const mem = getViewState(topicPath)
+    if (mem && mem.scrollTop > 40) setScrollTopInstant(el, mem.scrollTop)
+  }, [rows, topicPath])
+
+  useEffect(() => {
+    const el = scroller.current
+    if (!el || !rows) return
+    let raf = 0
+    const onScroll = () => {
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          raf = 0
+          saveViewState(topicPath, { scrollTop: el.scrollTop, extra: { more } })
+        })
+      }
+    }
+    el.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      el.removeEventListener('scroll', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [rows, topicPath, more])
+
   return (
-    <ReaderShell title={`موضوع: ${topic.name}`} onClose={onClose}>
+    <ReaderShell title={`موضوع: ${topic.name}`} tone="topic" onClose={onClose} scrollRef={scroller}>
       <div className="reader-body">
-        <header className="topic-head">
+        <header className="topic-head has-hero-photo" style={{ backgroundImage: `url(${bgTopicsGarden})` }}>
           <TazhibCorner className="tc-tr" />
           <TazhibCorner className="tc-bl" />
           <div className="eyebrow">{topic.group}</div>
@@ -79,8 +121,8 @@ export function TopicReader({ id, onClose }: { id: string; onClose: () => void }
                   <LexiconInline
                     compact
                     cacheHintId={b === 'quran' ? `q:${r.sec}:${r.i}` : `b:${b}:${r.i}`}
-                    resolveTarget={() =>
-                      resolveBookOrQuranTarget({
+                    resolveTarget={async () => {
+                      const resolved = await resolveBookOrQuranTarget({
                         book: b,
                         sec: r.sec,
                         ch: r.ch,
@@ -89,7 +131,8 @@ export function TopicReader({ id, onClose }: { id: string; onClose: () => void }
                         fa: r.fa,
                         shelf: shelf(b),
                       })
-                    }
+                      return resolved ? { ...resolved, path: topicPath } : null
+                    }}
                   />
                 </article>
               ))}

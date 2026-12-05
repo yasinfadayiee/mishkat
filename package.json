@@ -1,0 +1,30 @@
+{
+  "name": "mishkat-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "app"
+  ],
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "scripts": {
+    "dev": "tsx server.ts",
+    "books": "node --max-old-space-size=2048 -e \"import fs from 'node:fs'; if (!fs.existsSync('app/public/books/index.json')) await import('./scripts/build-books.mjs')\"",
+    "prebuild": "npm run books",
+    "build": "npm run build --workspace=app",
+    "start": "node server.ts",
+    "lint": "npm run lint --workspace=app",
+    "test": "tsx --test tests/mishkat.test.ts"
+  },
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.19.2",
+    "tsx": "^4.23.15",
+    "vite": "^8.3.5"
+  }
+}

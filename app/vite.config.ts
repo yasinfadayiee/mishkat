@@ -10,5 +10,11 @@ export default defineConfig({
   plugins: [react()],
   define: { __APP_VERSION__: JSON.stringify(pkg.version.replace(/\.0$/, '')) },
   worker: { format: 'es' },
-  server: { port: 5173 },
+  server: {
+    host: '0.0.0.0',
+    port: 3000,
+    allowedHosts: true,
+    hmr: process.env.DISABLE_HMR === 'true' ? false : undefined,
+    fs: { allow: ['..'] },
+  },
 })

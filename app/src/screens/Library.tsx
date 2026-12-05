@@ -3,7 +3,7 @@ import { CHAPTERS, lessonCard } from '../data/lesson-index'
 import { Load, Skeleton, useLoad } from '../load'
 import { go, href } from '../router'
 import { fa, useStore } from '../store'
-import { bgLibraryHall, BookCover3D, coverGhurar, coverNahj, coverQuran, TazhibCorner } from '../BrandLogo'
+import { bgLibraryHall, bgNahjAlcove, BookCover3D, chapterArtOf, coverGhurar, coverNahj, coverQuran, lessonArtOf, TazhibCorner } from '../BrandLogo'
 import { Icon } from '../ui'
 import { TopicGrid } from './TopicGrid'
 
@@ -90,6 +90,9 @@ export function Library({ sub }: { sub?: string }) {
               {label}
             </button>
           ))}
+          <button type="button" role="tab" aria-selected={false} onClick={() => go(href.prism())}>
+            منشور واژگان
+          </button>
         </div>
       </div>
 
@@ -110,7 +113,7 @@ export function Library({ sub }: { sub?: string }) {
               </div>
 
               <details className="mk-arabic-vault">
-                <summary>
+                <summary style={{ backgroundImage: `url(${bgNahjAlcove})` }}>
                   <span>
                     <b>گنجینهٔ متون اصلی عربی ({fa(arabicOnly.length)} کتاب)</b>
                     <small>متن کامل عربی با سند؛ ترجمهٔ فارسی در حال آماده‌سازی است</small>
@@ -151,7 +154,7 @@ export function Library({ sub }: { sub?: string }) {
               <div className="saved-row">
                 {saved.map((l) => (
                   <button key={l!.id} className="saved-card" onClick={() => go(href.lesson(l!.id))}>
-                    <span className="saved-art" style={{ backgroundImage: `url(${l!.cover})` }} />
+                    <span className="saved-art" style={{ backgroundImage: `url(${lessonArtOf(l!.id)})` }} />
                     <b>{l!.title}</b>
                     <small className="muted">{l!.ref}</small>
                   </button>
@@ -166,22 +169,34 @@ export function Library({ sub }: { sub?: string }) {
             </div>
           </div>
           <div className="mk-lesson-grid">
-            {CHAPTERS.map((c) => (
+            {CHAPTERS.map((c, idxChap) => (
               <div key={c.id} className="mk-lesson-chapter">
-                <h3>{c.title}</h3>
-                <small>{c.subtitle}</small>
+                <header className="mk-lc-banner" style={{ backgroundImage: `url(${chapterArtOf(c.id)})` }}>
+                  <TazhibCorner className="tc-tr" />
+                  <span className="mk-lc-kicker">
+                    فصل {fa(idxChap + 1)} — {fa(c.lessons.length)} درس‌نامه
+                  </span>
+                  <h3>{c.title}</h3>
+                  <small>{c.subtitle}</small>
+                </header>
                 <div className="mk-lesson-list">
                   {c.lessons.map((id) => {
                     const l = lessonCard(id)
                     return (
                       l && (
                         <button key={id} className="mk-lesson-row" onClick={() => go(href.lesson(id))}>
-                          <span className="mk-lr-thumb" style={{ backgroundImage: `url(${l.cover})` }} />
+                          <span className="mk-lr-thumb" style={{ backgroundImage: `url(${lessonArtOf(id)})` }} />
                           <span className="mk-lr-txt">
                             <b>{l.title}</b>
                             <small>{l.ref}</small>
                           </span>
-                          {p.completed[id] ? <span className="chip ok">{Icon.check}</span> : <span style={{ color: 'var(--gold)' }}>{Icon.next}</span>}
+                          {p.completed[id] ? (
+                            <span className="mk-lr-done" aria-label="خوانده‌شده">
+                              {Icon.check}
+                            </span>
+                          ) : (
+                            <span style={{ color: 'var(--gold)' }}>{Icon.next}</span>
+                          )}
                         </button>
                       )
                     )

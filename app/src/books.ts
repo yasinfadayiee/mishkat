@@ -153,7 +153,9 @@ const load = <T>(file: string): Promise<T> => {
     const fetchJson = async (): Promise<T> => {
       try {
         const local = await fetch(`books/${file}`)
-        if (local.ok) return (await local.json()) as T
+        if (local.ok && (local.headers.get('content-type') ?? '').includes('json')) {
+          return (await local.json()) as T
+        }
       } catch {
         /* بررسی کش یا منبع آنلاین */
       }

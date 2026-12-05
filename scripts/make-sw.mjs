@@ -74,7 +74,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
-  if (req.method !== 'GET' || url.origin !== location.origin) return
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return
   const isBook = url.pathname.includes('/books/') && !url.pathname.endsWith('/manifest.json')
   e.respondWith(
     caches.open(isBook ? BOOKS : SHELL).then((c) =>
@@ -83,7 +83,8 @@ self.addEventListener('fetch', (e) => {
           hit ||
           fetch(req)
             .then((res) => {
-              if (res.ok && isBook) c.put(req, res.clone())
+              const ct = res.headers.get('content-type') || ''
+              if (res.ok && isBook && ct.includes('json')) c.put(req, res.clone())
               return res
             })
             .catch(() => (req.mode === 'navigate' ? caches.match('./') : Response.error())),

@@ -6,7 +6,8 @@ import { go, href } from '../router'
 import { fa } from '../store'
 import { LexiconInline } from '../LexiconAnalysis'
 import { resolveBookOrQuranTarget } from '../lexicon'
-import { TazhibCorner } from '../BrandLogo'
+import { getViewState, saveViewState } from '../reading-spot'
+import { bgSearchAstrolabe, TazhibCorner } from '../BrandLogo'
 import { Icon } from '../ui'
 
 const RECENT = 'mishkat.recentSearch'
@@ -57,19 +58,27 @@ const MAIN = ['quran', 'Nahj-al-Balagha-Radi', 'ghurar']
 const SUGGESTED = ['صبر', 'عدالت', 'علم', 'دعا', 'دوست', 'اخلاص']
 
 export function SearchPage({ initial = '' }: { initial?: string }) {
-  const open = (h: SearchHit) => go(h.book === 'quran' ? href.surah(h.sec, h.i) : href.chapter(h.book, h.sec, h.ch, h.i))
-  const [q, setQ] = useState(initial)
+  const savedSearch = getViewState('/search')
+  const [q, setQ] = useState(() => initial || (savedSearch?.extra?.q as string) || '')
   const [books, setBooks] = useState<BookMeta[]>([])
-  const [only, setOnly] = useState<string | null>(null)
-  const [more, setMore] = useState<Record<string, boolean>>({})
+  const [only, setOnly] = useState<string | null>(() => (savedSearch?.extra?.only as string | null) ?? null)
+  const [more, setMore] = useState<Record<string, boolean>>(() => (savedSearch?.extra?.more as Record<string, boolean>) ?? {})
   const [recent, setRecent] = useState(readRecent)
   const input = useRef<HTMLInputElement>(null)
+  const open = (h: SearchHit) => {
+    saveViewState('/search', { scrollTop: window.scrollY, extra: { q, only, more } })
+    go(h.book === 'quran' ? href.surah(h.sec, h.i) : href.chapter(h.book, h.sec, h.ch, h.i))
+  }
   useEffect(() => {
     loadIndex()
       .then((x) => setBooks(x.books))
       .catch(() => {})
-    input.current?.focus()
+    if (!q) input.current?.focus()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  useEffect(() => {
+    saveViewState('/search', { scrollTop: window.scrollY, extra: { q, only, more } })
+  }, [q, only, more])
   const translated = books.filter((b) => b.kind === 'book' && b.translated > 0)
   const arabicOnly = books.filter((b) => b.kind === 'book' && !b.translated)
   const scope = only ? [only] : ['quran', ...translated.map((b) => b.id)]
@@ -102,7 +111,7 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
 
   return (
     <div>
-      <header className="mk-section-hero navy-veil" style={{ background: 'linear-gradient(125deg, #071633, #0b1f44 55%, #0b3d2e)' }}>
+      <header className="mk-section-hero navy-veil" style={{ backgroundImage: `url(${bgSearchAstrolabe})` }}>
         <TazhibCorner className="tc-tr" />
         <TazhibCorner className="tc-bl" />
         <div className="eyebrow">کاوش در گنجینه</div>
@@ -181,7 +190,7 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
             return (
               <section key={id} className="search-group" data-shelf={id === 'quran' ? 'quran' : meta?.shelf}>
                 <h2>
-                  {title(id)} <span className="chip ok">{fa(res!.counts[id])} نتیجه</span>
+                  {title(id)} <small className="mk-search-count">· {fa(res!.counts[id])} نتیجه</small>
                 </h2>
                 <div className="mk-marks-grid">
                   {shown.map((h) => (
@@ -201,8 +210,8 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
                       <LexiconInline
                         compact
                         cacheHintId={h.book === 'quran' ? `q:${h.sec}:${h.i}` : `b:${h.book}:${h.i}`}
-                        resolveTarget={() =>
-                          resolveBookOrQuranTarget({
+                        resolveTarget={async () => {
+                          const resolved = await resolveBookOrQuranTarget({
                             book: h.book,
                             sec: h.sec,
                             ch: h.ch,
@@ -211,7 +220,8 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
                             fa: h.fa || undefined,
                             shelf: h.book === 'quran' ? 'quran' : meta?.shelf,
                           })
-                        }
+                          return resolved ? { ...resolved, path: q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : '/search' } : null
+                        }}
                       />
                     </article>
                   ))}

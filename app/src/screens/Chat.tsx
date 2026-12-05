@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { bgChatCourtyard, MishkatEmblem, TazhibCorner } from '../BrandLogo'
 import { ask, CHAT_ERROR_TEXT, CHAT_URL, ChatError, deleteChat, getChat, loadChats, newId, saveChat, takePending, type Chat, type ChatErrorCode } from '../chat'
 import { LexiconInline } from '../LexiconAnalysis'
-import { go } from '../router'
+import { returnToReadingSpot } from '../reading-spot'
+import { ReturnSpotBar } from '../ReturnSpotBar'
+import { go, previousPath } from '../router'
+import { copyText } from '../share'
 import { fa, useStore } from '../store'
 import { Icon } from '../ui'
 
@@ -39,7 +42,9 @@ export default function ChatScreen({ sub }: { sub?: string }) {
   }, [sub])
   useEffect(() => () => abort.current?.abort(), [])
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
+    if (chat?.msgs.length) {
+      end.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    }
   }, [chat?.msgs.length, busy])
 
   async function send(q: string) {
@@ -162,6 +167,7 @@ export default function ChatScreen({ sub }: { sub?: string }) {
       </aside>
 
       <section className="mk-chat-stage">
+        <ReturnSpotBar fallbackPath={chat?.ctx?.path} fallbackLabel={chat?.ctx?.title ?? chat?.title} />
         {!chat ? (
           <>
             <header className="mk-section-hero emerald-veil" style={{ backgroundImage: `url(${bgChatCourtyard})`, marginBottom: 0 }}>
@@ -194,8 +200,8 @@ export default function ChatScreen({ sub }: { sub?: string }) {
           </>
         ) : (
           <>
-            <div className="chat-top">
-              <button className="link-btn" onClick={() => go('/chat')}>
+            <div className="chat-top has-hero-photo" style={{ backgroundImage: `url(${bgChatCourtyard})` }}>
+              <button className="link-btn chat-back-btn" onClick={() => go('/chat')}>
                 → همهٔ گفت‌وگوها
               </button>
               <b style={{ fontSize: 16 }}>{chat.title}</b>
@@ -230,7 +236,12 @@ export default function ChatScreen({ sub }: { sub?: string }) {
                   {chat.ctx.path && (
                     <>
                       {' · '}
-                      <button className="link-btn" style={{ color: 'var(--gold-hi)' }} onClick={() => go(chat.ctx!.path!)}>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        style={{ color: 'var(--gold-hi)' }}
+                        onClick={() => returnToReadingSpot(previousPath(), chat.ctx!.path!)}
+                      >
                         برگشت به متن ←
                       </button>
                     </>
@@ -252,10 +263,23 @@ export default function ChatScreen({ sub }: { sub?: string }) {
             <div className="chat-log" aria-live="polite">
               {chat.msgs.map((m, k) => (
                 <div key={k} className={`chat-msg ${m.role}`}>
-                  <small className="chat-role">
-                    {m.role === 'assistant' && <MishkatEmblem tone={tone} size={18} />}
-                    <span>{m.role === 'user' ? 'تو' : 'هم‌صحبت مِشکات'}</span>
-                  </small>
+                  <div className="chat-role-row">
+                    <small className="chat-role">
+                      {m.role === 'assistant' && <MishkatEmblem tone={tone} size={18} />}
+                      <span>{m.role === 'user' ? 'تو' : 'هم‌صحبت مِشکات'}</span>
+                    </small>
+                    {m.role === 'assistant' && m.content && !busy && (
+                      <button
+                        type="button"
+                        className="chat-copy-btn"
+                        onClick={() => copyText(m.content, 'پاسخ رونوشت شد')}
+                        aria-label="رونوشت پاسخ هم‌صحبت"
+                      >
+                        {Icon.copy}
+                        <span>رونوشت</span>
+                      </button>
+                    )}
+                  </div>
                   {m.content ? m.content.split(/\n+/).map((t, j) => <p key={j}>{t}</p>) : <p className="muted">در حال اندیشیدن…</p>}
                 </div>
               ))}

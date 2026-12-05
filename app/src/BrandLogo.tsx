@@ -1,4 +1,4 @@
-import { useId, type CSSProperties } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import logoAppIcon from './assets/brand/logo-appicon.png'
 import logoEmblemGold from './assets/brand/logo-emblem-gold.png'
 import logoEmblemLight from './assets/brand/logo-emblem-light.png'
@@ -7,13 +7,110 @@ import logoPrimaryLight from './assets/brand/logo-primary-light.png'
 import logoWordmarkEmerald from './assets/brand/logo-wordmark-emerald.png'
 import logoWordmarkIvory from './assets/brand/logo-wordmark-ivory.png'
 
-export { default as heroSanctuary } from './assets/brand/hero-sanctuary.webp'
+import heroSanctuaryUrl from './assets/gallery/sanctuary-mihrab-hero.jpg'
+import bgQuranPavilionUrl from './assets/gallery/quran-pavilion-banner.jpg'
+import bgLibraryHallUrl from './assets/gallery/library-hall-banner.jpg'
+import bgChatCourtyardUrl from './assets/gallery/companion-study-banner.jpg'
+import artRootPrismPosterUrl from './assets/gallery/poster-root-prism.jpg'
+import artTazhibFolioUrl from './assets/gallery/poster-daily-ayah.jpg'
+import bgSurahSarlawhUrl from './assets/gallery/surah-sarlawh-crown.jpg'
+import bgNahjAlcoveUrl from './assets/gallery/nahj-alcove-banner.jpg'
+import bgMeDeskUrl from './assets/gallery/me-scholar-desk.jpg'
+import bgSearchAstrolabeUrl from './assets/gallery/search-astrolabe-vault.jpg'
+import bgTrustSealUrl from './assets/gallery/trust-manuscript-seal.jpg'
+import bgTopicsGardenUrl from './assets/gallery/topics-persian-garden.jpg'
+import lessonCalmSanctuaryUrl from './assets/gallery/lesson-calm-sanctuary.jpg'
+import lessonAwakeDawnUrl from './assets/gallery/lesson-awake-dawn.jpg'
+import lessonTongueMeasureUrl from './assets/gallery/lesson-tongue-measure.jpg'
+import lessonPeopleCourtyardUrl from './assets/gallery/lesson-people-courtyard.jpg'
+import lessonWisdomHearthUrl from './assets/gallery/lesson-wisdom-hearth.jpg'
+import lessonHopeHorizonUrl from './assets/gallery/lesson-hope-horizon.jpg'
+import { chapterArtKeyOf, lessonArtKeyOf, type GalleryArtKey } from './data/lesson-art'
+
+export const heroSanctuary = heroSanctuaryUrl
+export const bgQuranPavilion = bgQuranPavilionUrl
+export const bgLibraryHall = bgLibraryHallUrl
+export const bgChatCourtyard = bgChatCourtyardUrl
+export const artRootPrismPoster = artRootPrismPosterUrl
+export const artTazhibFolio = artTazhibFolioUrl
+export const bgSurahSarlawh = bgSurahSarlawhUrl
+export const bgNahjAlcove = bgNahjAlcoveUrl
+export const bgMeDesk = bgMeDeskUrl
+export const bgSearchAstrolabe = bgSearchAstrolabeUrl
+export const bgTrustSeal = bgTrustSealUrl
+export const bgTopicsGarden = bgTopicsGardenUrl
+export const lessonCalmSanctuary = lessonCalmSanctuaryUrl
+export const lessonAwakeDawn = lessonAwakeDawnUrl
+export const lessonTongueMeasure = lessonTongueMeasureUrl
+export const lessonPeopleCourtyard = lessonPeopleCourtyardUrl
+export const lessonWisdomHearth = lessonWisdomHearthUrl
+export const lessonHopeHorizon = lessonHopeHorizonUrl
+
 export { default as coverQuran } from './assets/brand/cover-quran.webp'
 export { default as coverNahj } from './assets/brand/cover-nahj.webp'
 export { default as coverGhurar } from './assets/brand/cover-ghurar.webp'
-export { default as bgQuranPavilion } from './assets/brand/bg-quran-pavilion.webp'
-export { default as bgLibraryHall } from './assets/brand/bg-library-hall.webp'
-export { default as bgChatCourtyard } from './assets/brand/bg-chat-courtyard.webp'
+
+const GALLERY_ART_URLS: Record<GalleryArtKey, string> = {
+  'calm-sanctuary': lessonCalmSanctuaryUrl,
+  'awake-dawn': lessonAwakeDawnUrl,
+  'tongue-measure': lessonTongueMeasureUrl,
+  'people-courtyard': lessonPeopleCourtyardUrl,
+  'wisdom-hearth': lessonWisdomHearthUrl,
+  'hope-horizon': lessonHopeHorizonUrl,
+  'mihrab-hero': heroSanctuaryUrl,
+  'quran-pavilion': bgQuranPavilionUrl,
+  'library-hall': bgLibraryHallUrl,
+  'companion-study': bgChatCourtyardUrl,
+  'root-prism': artRootPrismPosterUrl,
+  'daily-ayah': artTazhibFolioUrl,
+  'surah-sarlawh': bgSurahSarlawhUrl,
+  'nahj-alcove': bgNahjAlcoveUrl,
+  'me-desk': bgMeDeskUrl,
+  'search-astrolabe': bgSearchAstrolabeUrl,
+  'trust-seal': bgTrustSealUrl,
+  'topics-garden': bgTopicsGardenUrl,
+}
+
+export function lessonArtOf(lessonId: string): string {
+  return GALLERY_ART_URLS[lessonArtKeyOf(lessonId)]
+}
+
+export function chapterArtOf(chapterId: string): string {
+  return GALLERY_ART_URLS[chapterArtKeyOf(chapterId)]
+}
+
+const SECTION_BACKDROPS: Record<string, string> = {
+  home: heroSanctuaryUrl,
+  quran: bgQuranPavilionUrl,
+  library: bgLibraryHallUrl,
+  prism: artRootPrismPosterUrl,
+  chat: bgChatCourtyardUrl,
+  notes: bgMeDeskUrl,
+  settings: bgMeDeskUrl,
+  search: bgSearchAstrolabeUrl,
+  trust: bgTrustSealUrl,
+}
+
+export function sectionBackdropOf(tab: string): string {
+  return SECTION_BACKDROPS[tab] ?? heroSanctuaryUrl
+}
+
+export function shelfBackdropOf(tone?: string): string {
+  if (tone === 'quran') return bgSurahSarlawhUrl
+  if (tone === 'nahj') return bgNahjAlcoveUrl
+  if (tone === 'arbaa' || tone === 'saduq' || tone === 'sunni' || tone === 'other') return bgLibraryHallUrl
+  if (tone === 'topic') return bgTopicsGardenUrl
+  return bgNahjAlcoveUrl
+}
+
+export function AmbientBackdrop({ src, className = '' }: { src: string; className?: string }) {
+  return (
+    <div className={`mk-ambient-backdrop ${className}`} aria-hidden="true">
+      <div className="mk-ambient-photo" style={{ backgroundImage: `url(${src})` }} />
+      <div className="mk-ambient-veil" />
+    </div>
+  )
+}
 
 export type BrandTone = 'emerald' | 'gold' | 'appicon'
 
@@ -35,6 +132,7 @@ export function MishkatEmblem({
       src={src}
       alt=""
       aria-hidden="true"
+      referrerPolicy="no-referrer"
       width={size}
       height={size}
       className={`mk-emblem-img mk-emblem-${tone} ${className}`}
@@ -65,6 +163,7 @@ export function MishkatLockup({
       <img
         src={src}
         alt="مِشکات — MISHKAT"
+        referrerPolicy="no-referrer"
         className={`mk-lockup-img mk-lockup-wordmark ${className}`}
         style={{ width: w, height: 'auto', display: 'block', objectFit: 'contain' }}
       />
@@ -89,6 +188,7 @@ export function MishkatLockup({
       <img
         src={src}
         alt="مِشکات — MISHKAT"
+        referrerPolicy="no-referrer"
         className={`mk-lockup-img mk-lockup-${variant} ${className}`}
         style={{ width: w, height: 'auto', display: 'block', objectFit: 'contain' }}
       />
@@ -105,16 +205,83 @@ export function MishkatLockup({
         src={logoEmblemGold}
         alt=""
         aria-hidden="true"
+        referrerPolicy="no-referrer"
         className="mk-composed-emblem"
         style={{ width: embW, height: 'auto', display: 'block', objectFit: 'contain' }}
       />
       <img
         src={logoWordmarkIvory}
         alt="مِشکات — MISHKAT"
+        referrerPolicy="no-referrer"
         className="mk-composed-word"
         style={{ width: wmW, height: 'auto', display: 'block', objectFit: 'contain' }}
       />
     </div>
+  )
+}
+
+/**
+ * شمسهٔ شانزده‌پر موزه‌ای برای آرایهٔ کانونی پوسترها و قاب‌های نگارستانی
+ */
+export function ShamsaMedallion({ size = 64, className = '' }: { size?: number; className?: string }) {
+  return (
+    <svg
+      viewBox="-60 -60 120 120"
+      width={size}
+      height={size}
+      fill="none"
+      className={`mk-shamsa ${className}`}
+      aria-hidden="true"
+    >
+      <circle r="54" stroke="currentColor" strokeOpacity="0.26" strokeWidth="0.9" strokeDasharray="2 3" />
+      <circle r="44" stroke="currentColor" strokeOpacity="0.48" strokeWidth="1" />
+      {Array.from({ length: 16 }, (_, i) => i * 22.5).map((deg) => (
+        <path
+          key={deg}
+          d="M0 -48 C6.5 -35 6.5 -22 0 -13 C-6.5 -22 -6.5 -35 0 -48 Z"
+          transform={`rotate(${deg})`}
+          stroke="currentColor"
+          strokeOpacity="0.72"
+          strokeWidth="0.95"
+          fill="currentColor"
+          fillOpacity="0.1"
+        />
+      ))}
+      <circle r="15" stroke="currentColor" strokeOpacity="0.85" strokeWidth="1.2" fill="currentColor" fillOpacity="0.14" />
+      <circle r="4.5" fill="currentColor" fillOpacity="0.9" />
+    </svg>
+  )
+}
+
+/**
+ * قاب تصویر مقاوم (Zero-Broken-Image Policy) با جایگزین هندسی تذهیب در صورت خطای بارگذاری
+ */
+export function GalleryArt({
+  src,
+  alt,
+  className = '',
+}: {
+  src: string
+  alt: string
+  className?: string
+}) {
+  const [failed, setFailed] = useState(false)
+  if (failed) {
+    return (
+      <div className={`mk-gallery-fallback ${className}`} role="img" aria-label={alt}>
+        <ShamsaMedallion size={84} />
+      </div>
+    )
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      referrerPolicy="no-referrer"
+      loading="lazy"
+      onError={() => setFailed(true)}
+      className={`mk-gallery-img ${className}`}
+    />
   )
 }
 
@@ -156,9 +323,9 @@ export function RubElHizb({ n, className = '' }: { n: string; className?: string
   return (
     <span className={`mk-rub ${className}`}>
       <svg viewBox="0 0 48 48" width="42" height="42" fill="none" aria-hidden="true">
-        <rect x="9" y="9" width="30" height="30" rx="2.5" fill="currentColor" stroke="#D4AF37" strokeWidth="1.4" />
-        <rect x="9" y="9" width="30" height="30" rx="2.5" transform="rotate(45 24 24)" fill="currentColor" stroke="#D4AF37" strokeWidth="1.4" />
-        <circle cx="24" cy="24" r="13.5" fill="currentColor" stroke="#D4AF37" strokeOpacity="0.5" strokeWidth="0.8" />
+        <rect x="9" y="9" width="30" height="30" rx="2.5" fill="currentColor" stroke="#C99E32" strokeWidth="1.3" />
+        <rect x="9" y="9" width="30" height="30" rx="2.5" transform="rotate(45 24 24)" fill="currentColor" stroke="#C99E32" strokeWidth="1.3" />
+        <circle cx="24" cy="24" r="13.5" fill="currentColor" stroke="#C99E32" strokeOpacity="0.5" strokeWidth="0.8" />
       </svg>
       <b>{n}</b>
     </span>
@@ -180,7 +347,7 @@ export function MihrabPattern({ className = '' }: { className?: string }) {
     >
       <defs>
         <pattern id={patId} width="64" height="64" patternUnits="userSpaceOnUse">
-          <g fill="none" stroke="#D4AF37" strokeOpacity="0.1" strokeWidth="0.85">
+          <g fill="none" stroke="#C99E32" strokeOpacity="0.1" strokeWidth="0.85">
             <path d="M32 6 L58 32 L32 58 L6 32 Z" />
             <rect x="16" y="16" width="32" height="32" />
             <circle cx="32" cy="32" r="4.5" />
@@ -191,7 +358,7 @@ export function MihrabPattern({ className = '' }: { className?: string }) {
       <path
         d="M400 18 C320 68 260 120 260 220 V320 H540 V220 C540 120 480 68 400 18 Z"
         fill="none"
-        stroke="#D4AF37"
+        stroke="#C99E32"
         strokeOpacity="0.16"
         strokeWidth="1.1"
       />
@@ -225,7 +392,7 @@ export function BookCover3D({
       <span className="mk-book3d-spine" />
       <span className="mk-book3d-inner">
         {cover ? (
-          <img src={logoEmblemGold} alt="" width={size === 'sm' ? 24 : 32} style={{ height: 'auto' }} />
+          <img src={logoEmblemGold} alt="" referrerPolicy="no-referrer" width={size === 'sm' ? 24 : 32} style={{ height: 'auto' }} />
         ) : (
           <svg className="medallion" viewBox="-50 -50 100 100">
             <g className="m-petals">

@@ -144,6 +144,55 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
   )
 }
 
+/* ───────── پنجرهٔ تأیید درون‌برنامه‌ای (جایگزین window.confirm) ───────── */
+export function ConfirmSheet({
+  open,
+  title,
+  body,
+  confirmLabel = 'تأیید',
+  cancelLabel = 'انصراف',
+  danger = false,
+  onConfirm,
+  onClose,
+}: {
+  open: boolean
+  title: string
+  body?: string
+  confirmLabel?: string
+  cancelLabel?: string
+  danger?: boolean
+  onConfirm: () => void
+  onClose: () => void
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} label={title}>
+      <div className="confirm-sheet">
+        <h3 className="h2 sheet-title">{title}</h3>
+        {body && (
+          <p className="muted" style={{ whiteSpace: 'pre-line', marginTop: 0 }}>
+            {body}
+          </p>
+        )}
+        <div className="confirm-actions">
+          <button type="button" className="btn btn-ghost" onClick={onClose}>
+            {cancelLabel}
+          </button>
+          <button
+            type="button"
+            className={`btn ${danger ? 'btn-danger' : 'btn-gold'}`}
+            onClick={() => {
+              onConfirm()
+              onClose()
+            }}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </Sheet>
+  )
+}
+
 /* ───────── متن عربی ───────── */
 export function ArabicText({ kind, text, className = '' }: { kind: SourceText['kind'] | 'quran' | 'shia' | 'sunni'; text: string; className?: string }) {
   return (

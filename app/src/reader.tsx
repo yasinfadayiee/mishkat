@@ -1,5 +1,6 @@
 import { m } from 'framer-motion'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { AmbientBackdrop, shelfBackdropOf } from './BrandLogo'
 import { DisplaySettings } from './display'
 import { displayVars, useDisplay } from './prefs'
 import { Icon, Sheet, useDialog } from './ui'
@@ -84,6 +85,7 @@ export function ReaderShell({
       exit={{ opacity: 0, y: 20 }}
       transition={{ duration: 0.22 }}
     >
+      <AmbientBackdrop src={shelfBackdropOf(tone)} className="reader-ambient" />
       <div className="study-progress" aria-hidden>
         <b style={{ transform: `scaleX(${progress})` }} />
       </div>

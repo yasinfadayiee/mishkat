@@ -1,6 +1,6 @@
 import { AnimatePresence, m } from 'framer-motion'
 import { useState } from 'react'
-import { coverGhurar, coverNahj, coverQuran, heroSanctuary, MishkatEmblem, MishkatLockup, OrnamentDivider } from '../BrandLogo'
+import { artRootPrismPoster, bgLibraryHall, bgTrustSeal, heroSanctuary, MishkatEmblem, MishkatLockup, OrnamentDivider } from '../BrandLogo'
 import { NUR } from '../data/verses'
 import { useStore } from '../store'
 import { Icon } from '../ui'
@@ -15,21 +15,21 @@ const SLIDES = [
     verse: true,
   },
   {
-    art: coverQuran,
+    art: bgLibraryHall,
     badge: 'کتابخانهٔ جامع',
     title: 'چه کتاب‌هایی دارد؟',
     lead: 'قرآن، نهج‌البلاغه و غررالحکم، کامل و با ترجمهٔ روان',
     body: 'قرآن کامل با ترجمهٔ آیت‌الله مکارم شیرازی و تلاوت پنج قاری. همهٔ خطبه‌ها، نامه‌ها و حکمت‌های نهج‌البلاغه و بیش از یازده هزار سخن غررالحکم با ترجمهٔ فارسی. ده‌ها کتاب حدیث دیگر هم فعلاً با متن عربی کامل هست.',
   },
   {
-    art: coverNahj,
-    badge: 'فهمِ لایه‌لایه',
-    title: '«یعنی چه؟» و «عمیق‌تر»',
-    lead: 'هر سخن، اول ساده؛ بعد اگر خواستی، عمیق',
-    body: 'زیر ترجمهٔ هر سخن، «یعنی چه؟» آن را در یک جملهٔ خودمانی می‌گوید. «عمیق‌تر» لایهٔ زیرین معنا را باز می‌کند، و «از خودت بپرس» کمکت می‌کند آن را با زندگی خودت بسنجی.',
+    art: artRootPrismPoster,
+    badge: 'فهمِ لایه‌لایه و ریشه‌نگار',
+    title: 'بازترجمهٔ عمیق و منشور واژگان',
+    lead: 'هر سخن، اول به زبان روشن؛ بعد با ریشه‌یابی دقیق در لغت کهن عربی',
+    body: 'کنار هر آیه و حکمت، رادار دام‌های واژگانی، نقشهٔ میان‌سطری واژه‌به‌واژه و آزمایشگاه «منشور واژگان» کمکت می‌کند اسیر ترجمه‌های سطحی یا کج‌فهمی نشوی.',
   },
   {
-    art: coverGhurar,
+    art: bgTrustSeal,
     badge: 'زنجیرهٔ اعتبار',
     title: 'هر متن، سند دارد',
     lead: 'متن عربی دست نخورده است',

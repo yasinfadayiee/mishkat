@@ -1,0 +1,12 @@
+/** بررسی ایمنی نشانی‌های بیرونی (فقط http و https مجازند) */
+export function safeExternalUrl(raw?: string | null): string | undefined {
+  if (!raw || typeof raw !== 'string') return undefined
+  const trimmed = raw.trim()
+  if (!trimmed) return undefined
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : undefined
+  } catch {
+    return undefined
+  }
+}

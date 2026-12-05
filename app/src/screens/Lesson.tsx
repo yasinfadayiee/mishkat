@@ -1,12 +1,17 @@
 import { m } from 'framer-motion'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AmbientBackdrop, lessonArtOf, OrnamentDivider, TazhibCorner } from '../BrandLogo'
+import { askAbout } from '../chat'
 import { chapterOf, lessonById } from '../data/lessons'
 import type { Lesson, Word } from '../data/types'
 import { fa, useStore } from '../store'
 import { LightDust, Ornament } from '../fx'
-import { LexiconInline } from '../LexiconAnalysis'
+import { LexiconInline, TranslationBox } from '../LexiconAnalysis'
 import { useDisplay } from '../prefs'
-import { ArabicText, GradingChip, Icon, Recitation, useDialog } from '../ui'
+import { safeExternalUrl } from '../pwa'
+import { applyRestoredScroll, consumeMatchingSpot, getViewState, saveViewState, setScrollTopInstant } from '../reading-spot'
+import { go, href } from '../router'
+import { ArabicText, Icon, Recitation, useDialog } from '../ui'
 
 const CARTOUCHE = 'M50,0 C58,5 70,7 84,7 C93,7 100,13 100,22 L100,78 C100,87 93,93 84,93 C70,93 58,95 50,100 C42,95 30,93 16,93 C7,93 0,87 0,78 L0,22 C0,13 7,7 16,7 C30,7 42,5 50,0 Z'
 const kindLabel = { quran: 'قرآن کریم', nahj: 'نهج‌البلاغه', hadith: 'حدیث' }
@@ -51,11 +56,15 @@ function Section({ id, icon, kicker, title, children }: { id: string; icon: keyo
 
 export default function LessonScreen({ id, onClose }: { id: string; onClose: () => void }) {
   const lesson = lessonById(id)
+  useEffect(() => {
+    if (!lesson) go('/library/lessons', true)
+  }, [lesson])
   return lesson ? <LessonPlayer key={id} lesson={lesson} onClose={onClose} /> : null
 }
 
 export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () => void }) {
   const { completeLesson, adoptHabit, addJournal, toggleSaved, p } = useStore()
+  const cartGoldId = useId()
   const isSaved = p.saved.includes(lesson.id)
   const scroller = useRef<HTMLDivElement>(null)
   const [progress, setProgress] = useState(0)
@@ -71,6 +80,7 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
   const sh = lesson.sharh
   const adopted = (p.habits ?? []).some((h) => h.lessonId === lesson.id)
   const chapter = chapterOf(lesson.id)
+  const heroArt = lessonArtOf(lesson.id)
 
   const toc = useMemo(
     () =>
@@ -87,29 +97,53 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
     [lesson, sh],
   )
 
-  // نوار پیشرفت مطالعه و بخش فعال فهرست
+  const lessonPath = href.lesson(lesson.id)
+
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const spot = consumeMatchingSpot(lessonPath)
+    if (spot) {
+      applyRestoredScroll(el, spot)
+      return
+    }
+    const mem = getViewState(lessonPath)
+    if (mem && mem.scrollTop > 40) {
+      setScrollTopInstant(el, mem.scrollTop)
+    }
+  }, [lessonPath])
+
+  // نوار پیشرفت مطالعه و بخش فعال فهرست + ذخیرهٔ جایگاه اسکرول درس
   useEffect(() => {
     const el = scroller.current
     if (!el) return
+    let raf = 0
     const onScroll = () => {
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          raf = 0
+          saveViewState(lessonPath, { scrollTop: el.scrollTop })
+        })
+      }
       const max = el.scrollHeight - el.clientHeight
       setProgress(max > 0 ? el.scrollTop / max : 0)
       const secs = [...el.querySelectorAll<HTMLElement>('[data-sec]')]
-      const top = el.getBoundingClientRect().top + 140
+      const top = el.getBoundingClientRect().top + 150
       let cur = secs[0]?.dataset.sec ?? 'intro'
       for (const x of secs) if (x.getBoundingClientRect().top <= top) cur = x.dataset.sec!
       setActive(cur)
     }
     el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
-  }, [])
-
+    return () => {
+      el.removeEventListener('scroll', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [lessonPath])
 
   const box = useRef<HTMLDivElement>(null)
   useDialog(box, true, onClose)
 
-  // چیپ فعال فهرست همیشه در دید بماند
-  // (scrollIntoView صفحه را هم جابه‌جا می‌کند، پس فقط نوار افقی اسکرول می‌شود)
+  // زبانهٔ فعال فهرست همیشه در دید بماند
   useEffect(() => {
     const bar = document.querySelector<HTMLElement>('.study-toc')
     const chip = bar?.querySelector<HTMLElement>(`[data-to="${active}"]`)
@@ -119,7 +153,7 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
   const jump = (id: string) => {
     const el = scroller.current
     const target = el?.querySelector<HTMLElement>(`#s-${id}`)
-    if (el && target) el.scrollTo({ top: el.scrollTop + target.getBoundingClientRect().top - el.getBoundingClientRect().top - 104, behavior: 'smooth' })
+    if (el && target) el.scrollTo({ top: el.scrollTop + target.getBoundingClientRect().top - el.getBoundingClientRect().top - 64, behavior: 'smooth' })
   }
 
   const wordsIn = (ar: string): Word[] => lesson.words.filter((w) => bare(ar).includes(bare(w.ar)))
@@ -131,7 +165,21 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
   }
 
   return (
-    <m.div ref={box} className="study" role="dialog" aria-modal="true" aria-label={lesson.title} data-dialog tabIndex={-1} style={{ ['--ts' as string]: scale, ['--fa' as string]: scale, ['--ar' as string]: display.ar, ['--lh' as string]: display.lh }} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 24 }} transition={{ duration: 0.35, ease: [0.2, 0.7, 0.2, 1] }}>
+    <m.div
+      ref={box}
+      className="study lesson-study"
+      role="dialog"
+      aria-modal="true"
+      aria-label={lesson.title}
+      data-dialog
+      tabIndex={-1}
+      style={{ ['--ts' as string]: scale, ['--fa' as string]: scale, ['--ar' as string]: display.ar, ['--lh' as string]: display.lh }}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 16 }}
+      transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+    >
+      <AmbientBackdrop src={heroArt} className="reader-ambient" />
       <div className="study-progress">
         <b style={{ transform: `scaleX(${progress})` }} />
       </div>
@@ -139,7 +187,7 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
         <button className="icon-btn" onClick={onClose} aria-label="بستن">
           {Icon.close}
         </button>
-        <div className={`study-bar-title ${progress > 0.06 ? 'on' : ''}`}>{lesson.title}</div>
+        <div className={`study-bar-title ${progress > 0.05 ? 'on' : ''}`}>{lesson.title}</div>
         <button className={`icon-btn ${isSaved ? 'saved' : ''}`} onClick={() => toggleSaved(lesson.id)} aria-label={isSaved ? 'برداشتن نشان' : 'نشان کردن درس'}>
           {isSaved ? Icon.bookmarked : Icon.bookmark}
         </button>
@@ -155,12 +203,12 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
 
       <div className="study-scroll" ref={scroller}>
         <header className="study-hero">
-          <div className="study-hero-art" style={{ backgroundImage: `url(${lesson.cover})` }} />
-          <LightDust density={22} />
+          <div className="study-hero-art" style={{ backgroundImage: `url(${heroArt})` }} />
+          <LightDust density={18} />
           <div className="study-hero-fade" />
           <div className="study-hero-text">
             <div className="study-kicker">
-              {chapter ? `${chapter.title}، درس ${fa(chapter.lessons.indexOf(lesson.id) + 1)} از ${fa(chapter.lessons.length)}` : lesson.topic}
+              {chapter ? `${chapter.title} · درس ${fa(chapter.lessons.indexOf(lesson.id) + 1)} از ${fa(chapter.lessons.length)}` : lesson.topic}
             </div>
             <h1>{lesson.title}</h1>
             <p>{lesson.subtitle}</p>
@@ -172,7 +220,7 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
           </div>
         </header>
 
-        <nav className="study-toc">
+        <nav className="study-toc" aria-label="فهرست بخش‌های درس">
           {toc.map(([id, label]) => (
             <button key={id} data-to={id} className={active === id ? 'on' : ''} onClick={() => jump(id)}>
               {label}
@@ -187,46 +235,67 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
 
           <Section id="text" icon="quote" kicker="متن اصلی" title={s.speaker ? `سخن ${s.speaker}` : 'کلام خداوند'}>
             <div className="cartouche">
-              <div className="cartouche-glass" />
-              <svg className="cartouche-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+              <div className="cartouche-glass" aria-hidden="true" />
+              <TazhibCorner className="tc-tr" />
+              <TazhibCorner className="tc-tl" />
+              <TazhibCorner className="tc-br" />
+              <TazhibCorner className="tc-bl" />
+              <svg className="cartouche-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                 <defs>
-                  <linearGradient id="cartGold" x1="0" y1="0" x2="1" y2="1">
+                  <linearGradient id={cartGoldId} x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0" stopColor="#fff0c2" />
                     <stop offset="0.4" stopColor="#e6c27d" />
                     <stop offset="0.75" stopColor="#a8772f" />
                     <stop offset="1" stopColor="#f3d999" />
                   </linearGradient>
                 </defs>
-                <path d={CARTOUCHE} fill="none" stroke="url(#cartGold)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-                <path d={CARTOUCHE} fill="none" stroke="rgba(255,236,190,.35)" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(3 4) scale(.94 .92)" />
+                <path d={CARTOUCHE} fill="none" stroke={`url(#${cartGoldId})`} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+                <path d={CARTOUCHE} fill="none" stroke="rgba(209,170,72,.38)" strokeWidth="1" vectorEffect="non-scaling-stroke" transform="translate(2.5 3.5) scale(.95 .93)" />
               </svg>
-              <Ornament width={120} />
-              <div className="speaker">{s.speaker ? `${s.speaker} فرمود:` : 'خداوند می‌فرماید:'}</div>
-              <div className={`${s.kind === 'quran' ? 'quran' : 'arabic'} verse-text`} lang="ar">
-                {(s.kind === 'quran' ? `﴿ ${s.arabic} ﴾` : s.arabic).split(' ').map((w, k) => (
-                  <m.span
-                    key={k}
-                    className="reveal-word"
-                    initial={{ opacity: 0, y: 8, filter: 'blur(6px)' }}
-                    whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                    viewport={{ once: true }}
-                    transition={{ delay: 0.15 + k * 0.08, duration: 0.5 }}
-                  >
-                    {w}&nbsp;
-                  </m.span>
-                ))}
-              </div>
-              <p className="translation">{s.translation}</p>
-              <div className="source-line">
-                <span className="chip">{s.ref}</span>
-                {s.grading && <GradingChip g={s.grading} />}
+              <div className="cartouche-content">
+                <Ornament width={120} />
+                <div className="speaker">{s.speaker ? `${s.speaker} فرمود:` : 'خداوند می‌فرماید:'}</div>
+                <div className={`${s.kind === 'quran' ? 'quran' : 'arabic'} verse-text`} lang="ar" dir="rtl">
+                  {s.kind === 'quran' ? `﴿ ${s.arabic} ﴾` : s.arabic}
+                </div>
+                <OrnamentDivider className="cartouche-divider" />
+                <p className="translation">{s.translation}</p>
+                <div className="source-line">
+                  <span>{s.ref}</span>
+                  {s.grading && (
+                    <span className={`source-grade ${/صحیح|حسن|موثق/.test(s.grading.value) ? 'ok' : 'warn'}`} title={`درجهٔ سند به نظر ${s.grading.by}`}>
+                      سند: {s.grading.value}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
             <div className="text-actions">
               {s.ayah && <Recitation {...s.ayah} />}
-              <a className="btn btn-ghost" href={s.verifyUrl} target="_blank" rel="noreferrer">
-                {Icon.shield} تطبیق با منبع
-              </a>
+              <button
+                type="button"
+                className="btn btn-gold"
+                onClick={() =>
+                  askAbout({
+                    title: `درس‌نامه: ${lesson.title}`,
+                    ar: s.arabic,
+                    fa: s.translation,
+                    plain: sh?.essence,
+                    words: lesson.words.map((w) => [w.ar, w.fa]),
+                    source: `${s.ref}؛ ترجمه: ${s.translator}`,
+                    url: s.verifyUrl,
+                    path: lessonPath,
+                    anchorSelector: '#s-text',
+                  })
+                }
+              >
+                {Icon.chat} پرسش از هم‌صحبت دربارهٔ این درس
+              </button>
+              {safeExternalUrl(s.verifyUrl) && (
+                <a className="btn btn-ghost" href={safeExternalUrl(s.verifyUrl)} target="_blank" rel="noopener noreferrer">
+                  {Icon.shield} تطبیق با منبع
+                </a>
+              )}
             </div>
             <p className="muted tiny center">ترجمه: {s.translator}</p>
             <LexiconInline
@@ -238,13 +307,14 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
                 kind: s.kind,
                 source: `${s.ref}؛ ترجمه: ${s.translator}`,
                 words: lesson.words.map((w) => [w.ar, w.fa]),
+                path: lessonPath,
               }}
             />
             {sh && (
-              <m.blockquote className="essence" initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+              <blockquote className="essence">
                 <span>پیام اصلی</span>
                 {sh.essence}
-              </m.blockquote>
+              </blockquote>
             )}
           </Section>
 
@@ -255,21 +325,25 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
                 {sh.parts.map((part, k) => {
                   const ws = wordsIn(part.ar)
                   return (
-                    <m.article key={k} className="sharh-part" initial={{ opacity: 0, y: 22 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-40px' }} transition={{ duration: 0.5 }}>
+                    <article key={k} className="sharh-part">
                       <Medallion n={k + 1} />
                       <div className="sp-card">
                         <ArabicText kind={s.kind} text={part.ar} className="sp-ar" />
-                        <p className="sp-fa">{part.fa}</p>
-                        <LexiconInline
+                        <TranslationBox
                           compact
+                          text={part.fa}
+                          textClassName="sp-fa"
                           target={{
                             id: `l:${lesson.id}:p:${k}`,
                             title: `${lesson.title} — بخش ${fa(k + 1)}`,
                             ar: part.ar,
+                            fullAr: s.arabic,
                             fa: part.fa,
+                            fullFa: s.translation,
                             kind: s.kind,
                             source: s.ref,
                             words: ws.map((w) => [w.ar, w.fa]),
+                            path: lessonPath,
                           }}
                         />
                         {ws.length > 0 && (
@@ -295,7 +369,7 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
                           <p>{part.life}</p>
                         </div>
                       </div>
-                    </m.article>
+                    </article>
                   )
                 })}
               </div>
@@ -379,14 +453,15 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
             <Section id="parallels" icon="link" kicker="این سخن تنها نیست" title="هم‌صدا با این کلام">
               {lesson.parallels.map((x, k) => (
                 <div key={k} className="card parallel">
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <span className={`chip ${x.school === 'sunni' ? '' : 'ok'}`}>{x.school === 'quran' ? 'قرآن' : x.school === 'shia' ? 'منابع شیعه' : 'منابع اهل سنت'}</span>
-                    <b style={{ fontSize: 14.5 }}>{x.label}</b>
+                  <div className="parallel-head">
+                    <span className="parallel-school">{x.school === 'quran' ? 'قرآن کریم' : x.school === 'shia' ? 'منابع شیعه' : 'منابع اهل سنت'}</span>
+                    <span aria-hidden="true">·</span>
+                    <b>{x.label}</b>
                   </div>
                   <ArabicText kind={x.school === 'quran' ? 'quran' : 'shia'} text={x.arabic} />
-                  <p>{x.translation}</p>
-                  <LexiconInline
+                  <TranslationBox
                     compact
+                    text={x.translation}
                     target={{
                       id: `l:${lesson.id}:par:${k}`,
                       title: `${x.label} (${x.ref})`,
@@ -394,14 +469,21 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
                       fa: x.translation,
                       kind: x.school === 'quran' ? 'quran' : 'hadith',
                       source: x.ref,
+                      path: lessonPath,
                     }}
                   />
-                  <div className="source-line" style={{ justifyContent: 'flex-start' }}>
-                    <span className="chip">{x.ref}</span>
-                    {x.grading && <GradingChip g={x.grading} />}
-                    <a className="chip" href={x.verifyUrl} target="_blank" rel="noreferrer">
-                      تطبیق ↗
-                    </a>
+                  <div className="source-line parallel-source">
+                    <span>{x.ref}</span>
+                    {x.grading && (
+                      <span className={`source-grade ${/صحیح|حسن|موثق/.test(x.grading.value) ? 'ok' : 'warn'}`} title={`درجهٔ سند به نظر ${x.grading.by}`}>
+                        سند: {x.grading.value}
+                      </span>
+                    )}
+                    {safeExternalUrl(x.verifyUrl) && (
+                      <a className="parallel-verify" href={safeExternalUrl(x.verifyUrl)} target="_blank" rel="noopener noreferrer">
+                        تطبیق با منبع ↗
+                      </a>
+                    )}
                   </div>
                   {x.note && <div className="note">{x.note}</div>}
                 </div>

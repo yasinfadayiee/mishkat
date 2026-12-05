@@ -11,6 +11,8 @@ export type SearchHit = {
   fa: string
   /** متن عربی (وقتی واژه فقط در متن عربی پیدا شد) */
   ar?: string
+  /** متن کامل عربی برای هم‌سنجی دوزبانه در منشور واژگان */
+  arFull?: string
   /** نام باب یا سوره */
   place: string
 }
@@ -100,7 +102,9 @@ self.onmessage = async (e: MessageEvent<SearchReq>) => {
       const inFa = r.nf && words.every((w) => r.nf.includes(w))
       if (!inFa && !words.every((w) => r.na.includes(w))) continue
       count++
-      if (list.length < PER_BOOK) list.push({ book, sec: r.sec, ch: r.ch, i: r.i, n: r.n, fa: r.fa, ...(!inFa && { ar: r.ar }), place: s.places(r.sec, r.ch) })
+      if (list.length < PER_BOOK) {
+        list.push({ book, sec: r.sec, ch: r.ch, i: r.i, n: r.n, fa: r.fa, ...(!inFa && { ar: r.ar }), arFull: r.ar, place: s.places(r.sec, r.ch) })
+      }
     }
     if (count) {
       counts[book] = count

@@ -81,6 +81,22 @@ export interface Progress {
   readCh?: Record<string, string[]>
   /** کاربر خودش پوسته انتخاب کرده است (وگرنه پوستهٔ خودکار) */
   themeSet?: boolean
+  /** گنجینهٔ واژگان ذخیره‌شده توسط خواننده هنگام بررسی لغوی */
+  savedWords?: SavedWord[]
+  /** ریشه‌هایی که خواننده آزمون سنجش برداشت آن‌ها را در منشور واژگان با موفقیت گذرانده است */
+  masteredRoots?: string[]
+}
+
+export interface SavedWord {
+  key: string
+  word: string
+  root: string
+  lexical: string
+  inContext?: string
+  trap?: string
+  source?: string
+  path?: string
+  at: string
 }
 
 const KEY = 'mishkat.progress.v1'
@@ -96,19 +112,33 @@ const initial: Progress = {
   saved: [],
   marks: [],
   notes: {},
+  savedWords: [],
+  masteredRoots: [],
+}
+
+function hasAutostartParam(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    if (new URLSearchParams(location.search).get('autostart') === '1') return true
+    const [, qs = ''] = location.hash.split('?')
+    return new URLSearchParams(qs).get('autostart') === '1'
+  } catch {
+    return false
+  }
 }
 
 function load(): Progress {
+  const auto = hasAutostartParam()
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const x: Progress = { ...initial, ...JSON.parse(raw) }
-      return { ...x, theme: migrateTheme(x.theme) }
+      return { ...x, onboarded: auto || x.onboarded, theme: migrateTheme(x.theme) }
     }
   } catch {
     /* حالت خصوصی مرورگر یا ذخیره‌سازی مسدود */
   }
-  return initial
+  return auto ? { ...initial, onboarded: true } : initial
 }
 
 export const dayKey = (d = new Date()) => {
@@ -133,6 +163,10 @@ interface Store {
   togglePlanDay: (id: string, day: number) => void
   /** باب به آخر رسید */
   markRead: (book: string, sec: number, ch: number) => void
+  /** ذخیره یا حذف واژهٔ عربی در واژه‌نامهٔ شخصی من */
+  toggleWord: (w: Omit<SavedWord, 'at'>) => void
+  /** ثبت تسلط بر یک ریشه در ترازوی سنجش برداشت */
+  markRootMastered: (rootId: string) => void
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -216,6 +250,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const cur = x.programs[id] ?? { startedAt: today, done: [] }
           const done = cur.done ?? []
           return { ...x, programs: { ...x.programs, [id]: { ...cur, done: done.includes(day) ? done.filter((d) => d !== day) : [...done, day] } } }
+        }),
+      toggleWord: (w) =>
+        set((x) => {
+          const cur = x.savedWords ?? []
+          const exists = cur.some((item) => item.key === w.key)
+          return {
+            ...x,
+            savedWords: exists ? cur.filter((item) => item.key !== w.key) : [{ ...w, at: today }, ...cur].slice(0, 200),
+          }
+        }),
+      markRootMastered: (rootId) =>
+        set((x) => {
+          const cur = x.masteredRoots ?? []
+          return cur.includes(rootId) ? x : { ...x, masteredRoots: [...cur, rootId] }
         }),
     }
   }, [p, set])

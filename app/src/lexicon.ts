@@ -1,6 +1,7 @@
 // موتور واکاوی لغوی و بازترجمهٔ عمیق: بر پایهٔ ریشه و دایرهٔ لغات عربی با کش محلی و واسط سمت سرور
 import { findItem, loadChapter, loadSurah, norm } from './books'
 import { CHAT_URL, ChatError } from './chat'
+import { lookupBuiltinLexicon } from './data/lexicon-seed'
 import { surahName } from './data/surah-fa'
 import { href } from './router'
 import { fa } from './store'
@@ -12,6 +13,8 @@ export interface LexiconTarget {
   /** متن کامل بند هنگام واکاوی تک‌جمله، برای تشخیص مرجع ضمایر و سیاق */
   fullAr?: string
   fa?: string
+  /** ترجمهٔ کامل بند هنگام واکاوی تک‌جمله، برای استخراج و نقد بخش متناظر در ترجمهٔ مرسوم */
+  fullFa?: string
   kind?: 'quran' | 'nahj' | 'hadith' | 'book'
   source?: string
   words?: [string, string][]
@@ -23,6 +26,8 @@ export interface LexiconWord {
   root: string
   lexical: string
   inContext: string
+  /** دام ترجمه یا تفاوت معنای اصیل عربی با معنای رایج امروزی در فارسی */
+  trap?: string
 }
 
 export interface MisreadPair {
@@ -31,6 +36,8 @@ export interface MisreadPair {
 }
 
 export interface ParsedLexicon {
+  matchedFa: string
+  summary: string
   retranslation: string
   words: LexiconWord[]
   critique: string
@@ -38,29 +45,35 @@ export interface ParsedLexicon {
   explanation: string
 }
 
-const STORAGE_KEY = 'mishkat.lexicon.v2'
-const MAX_ENTRIES = 100
+const STORAGE_KEY = 'mishkat.lexicon.v3'
+const LEGACY_STORAGE_KEY = 'mishkat.lexicon.v2'
+const MAX_ENTRIES = 120
 
 type CacheEntry = { raw: string; at: string }
 let memCache: Map<string, CacheEntry> | null = null
 
-function ensureCache(): Map<string, CacheEntry> {
-  if (memCache) return memCache
-  memCache = new Map()
+function loadStorageInto(map: Map<string, CacheEntry>, key: string) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return memCache
+    const raw = localStorage.getItem(key)
+    if (!raw) return
     const parsed = JSON.parse(raw) as unknown
     if (Array.isArray(parsed)) {
       for (const row of parsed) {
         if (Array.isArray(row) && typeof row[0] === 'string' && row[1] && typeof row[1].raw === 'string') {
-          memCache.set(row[0], { raw: row[1].raw, at: String(row[1].at ?? '') })
+          map.set(row[0], { raw: row[1].raw, at: String(row[1].at ?? '') })
         }
       }
     }
   } catch {
     /* حافظه در دسترس نیست یا خراب است */
   }
+}
+
+function ensureCache(): Map<string, CacheEntry> {
+  if (memCache) return memCache
+  memCache = new Map()
+  loadStorageInto(memCache, LEGACY_STORAGE_KEY)
+  loadStorageInto(memCache, STORAGE_KEY)
   return memCache
 }
 
@@ -88,8 +101,12 @@ export function cacheKeyOf(target: LexiconTarget): string {
   return `${target.id}#${fnv1a(normFull ? `${normAr}\n${normFull}` : normAr)}`
 }
 
+export function getBuiltinLexicon(target: LexiconTarget): string | null {
+  return lookupBuiltinLexicon(target.ar)
+}
+
 export function hasCachedLexicon(target: LexiconTarget): boolean {
-  return ensureCache().has(cacheKeyOf(target))
+  return ensureCache().has(cacheKeyOf(target)) || !!lookupBuiltinLexicon(target.ar)
 }
 
 export function hasCachedByIdPrefix(id: string): boolean {
@@ -105,7 +122,6 @@ export function getCachedLexicon(target: LexiconTarget): CacheEntry | null {
   const key = cacheKeyOf(target)
   const hit = map.get(key)
   if (!hit) return null
-  // تازه کردن جایگاه در LRU
   map.delete(key)
   map.set(key, hit)
   return hit
@@ -126,10 +142,29 @@ export function saveCachedLexicon(target: LexiconTarget, raw: string): void {
   persistCache(map)
 }
 
-/** متن عربی طولانی را به جمله‌های مستقل می‌شکند تا کاربر بتواند تک‌تک جمله‌ها را واکاوی کند */
+/** ساخت هدف واکاوی برای یک جملهٔ مشخص از دل یک بند یا آیهٔ چندجمله‌ای، با حفظ ترجمه و سیاق کل بند */
+export function segmentTarget(base: LexiconTarget, sentences: string[], seg: 'all' | number): LexiconTarget {
+  if (seg === 'all' || !sentences[seg]) return base
+  return {
+    ...base,
+    id: `${base.id}:seg:${seg}`,
+    title: `${base.title} (جملهٔ ${fa(seg + 1)} از ${fa(sentences.length)})`,
+    ar: sentences[seg],
+    fullAr: base.fullAr ?? base.ar,
+    fa: undefined,
+    fullFa: base.fullFa ?? base.fa,
+  }
+}
+
+const INTRO_COLON_RE = /[:：]\s*$/
+
+/** متن عربی چندجمله‌ای یا چندبخشی را به جمله‌های مستقل می‌شکند تا هر جمله جداگانه از دایرهٔ لغات بازترجمه و شرح شود */
 export function splitArabicSentences(ar: string): string[] {
-  const clean = ar.replace(/\s+/g, ' ').trim()
-  if (clean.length <= 130) return []
+  const clean = ar
+    .replace(/^[﴿«\s]+|[﴾»\s]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (clean.length < 52) return []
 
   const rough = clean
     .split(/(?<=[.۔؟?!؛\n])\s+|(?<=[ۖۗۘۙۚۛ])\s+/)
@@ -138,7 +173,9 @@ export function splitArabicSentences(ar: string): string[] {
 
   const refined: string[] = []
   for (const part of rough) {
-    if (part.length > 170 && part.includes('،')) {
+    const shouldSplitComma =
+      part.includes('،') && (part.length > 95 || (rough.length === 1 && clean.length >= 68))
+    if (shouldSplitComma) {
       for (const sub of part.split(/(?<=،)\s+/)) {
         const s = sub.trim()
         if (s) refined.push(s)
@@ -148,19 +185,28 @@ export function splitArabicSentences(ar: string): string[] {
     }
   }
 
-  // قطعه‌های خیلی کوتاه (مانند «ثُمَّ» یا «قَالَ:») را به جملهٔ کناری می‌چسبانیم
+  // سرآغازهای کوتاهِ نقلی (مانند «قَالَ عَلَيْهِ السَّلَامُ:») را به جملهٔ پس از خود و خرده‌عبارت‌های کوتاه را به جملهٔ مجاور می‌چسبانیم
   const merged: string[] = []
+  let carry = ''
   for (const seg of refined) {
-    if (merged.length > 0 && merged[merged.length - 1].length < 24) {
-      merged[merged.length - 1] = `${merged[merged.length - 1]} ${seg}`
-    } else if (seg.length < 24 && merged.length > 0) {
-      merged[merged.length - 1] = `${merged[merged.length - 1]} ${seg}`
+    const cur = carry ? `${carry} ${seg}` : seg
+    carry = ''
+    if ((cur.length < 22 || (cur.length < 36 && INTRO_COLON_RE.test(cur))) && merged.length === 0) {
+      carry = cur
+      continue
+    }
+    if (cur.length < 20 && merged.length > 0) {
+      merged[merged.length - 1] = `${merged[merged.length - 1]} ${cur}`
     } else {
-      merged.push(seg)
+      merged.push(cur)
     }
   }
+  if (carry) {
+    if (merged.length > 0) merged[merged.length - 1] = `${merged[merged.length - 1]} ${carry}`
+    else merged.push(carry)
+  }
 
-  return merged.length >= 2 ? merged.slice(0, 16) : []
+  return merged.length >= 2 ? merged.slice(0, 18) : []
 }
 
 function stripMarkdown(text: string): string {
@@ -171,15 +217,24 @@ function stripMarkdown(text: string): string {
     .trim()
 }
 
-type SectionKey = 'retranslation' | 'words' | 'critique' | 'misreads' | 'explanation'
+type SectionKey = 'matchedFa' | 'summary' | 'retranslation' | 'words' | 'critique' | 'misreads' | 'explanation'
 
-const TAG_RE = /\[\[\s*(ترجمه|واژگان|سنجش|برداشت|شرح)\s*\]\]/g
+const TAG_RE = /\[\[\s*(ترجمه_رایج_بخش|ترجمه|خلاصه|واژگان|سنجش|برداشت|شرح)\s*\]\]/g
 const TAG_MAP: Record<string, SectionKey> = {
+  ترجمه_رایج_بخش: 'matchedFa',
   ترجمه: 'retranslation',
+  خلاصه: 'summary',
   واژگان: 'words',
   سنجش: 'critique',
   برداشت: 'misreads',
   شرح: 'explanation',
+}
+
+function cleanTrap(val: string | undefined): string | undefined {
+  if (!val) return undefined
+  const t = val.replace(/^(دام ترجمه|خطای رایج|تفاوت با فارسی امروز)\s*[:：]?\s*/i, '').trim()
+  if (!t || /^[-—–ندارد.]+$/.test(t)) return undefined
+  return t
 }
 
 function parseWordsBlock(block: string): LexiconWord[] {
@@ -190,8 +245,16 @@ function parseWordsBlock(block: string): LexiconWord[] {
     const cols = line.split(/[|｜]/).map((c) => stripMarkdown(c.trim()))
     const word = cols[0] ?? ''
     if (!word || /^(واژه|کلمه|واژهٔ عربی)$/.test(word)) continue
-    if (cols.length >= 4) {
-      out.push({ word, root: cols[1], lexical: cols[2], inContext: cols.slice(3).join(' — ') })
+    if (cols.length >= 5) {
+      out.push({
+        word,
+        root: cols[1],
+        lexical: cols[2],
+        inContext: cols[3],
+        trap: cleanTrap(cols.slice(4).join(' — ')),
+      })
+    } else if (cols.length === 4) {
+      out.push({ word, root: cols[1], lexical: cols[2], inContext: cols[3] })
     } else if (cols.length === 3) {
       out.push({ word, root: cols[1], lexical: cols[2], inContext: '' })
     } else if (cols.length === 2) {
@@ -222,10 +285,12 @@ function parseMisreadsBlock(block: string): MisreadPair[] {
 export function parseLexicon(raw: string): ParsedLexicon {
   const matches = [...raw.matchAll(TAG_RE)]
   if (!matches.length) {
-    return { retranslation: '', words: [], critique: '', misreads: [], explanation: stripMarkdown(raw) }
+    return { matchedFa: '', summary: '', retranslation: '', words: [], critique: '', misreads: [], explanation: stripMarkdown(raw) }
   }
 
   const sections: Record<SectionKey, string> = {
+    matchedFa: '',
+    summary: '',
     retranslation: '',
     words: '',
     critique: '',
@@ -242,45 +307,67 @@ export function parseLexicon(raw: string): ParsedLexicon {
     if (key && body) sections[key] = sections[key] ? `${sections[key]}\n${body}` : body
   }
 
+  const matchedFa = stripMarkdown(sections.matchedFa).replace(/^[-—–ندارد.]+$/, '').trim()
+  const misreads = parseMisreadsBlock(sections.misreads)
+  const explanation = stripMarkdown(sections.explanation)
+  const explicitSummary = stripMarkdown(sections.summary)
+  const derivedSummary =
+    explicitSummary ||
+    (misreads[0]?.right ? misreads[0].right : explanation.split(/\n+/)[0]?.trim() ?? '')
+
   return {
+    matchedFa,
+    summary: derivedSummary,
     retranslation: stripMarkdown(sections.retranslation),
     words: parseWordsBlock(sections.words),
     critique: stripMarkdown(sections.critique),
-    misreads: parseMisreadsBlock(sections.misreads),
-    explanation: stripMarkdown(sections.explanation),
+    misreads,
+    explanation,
   }
 }
 
 export function formatLexiconPlain(target: LexiconTarget, parsed: ParsedLexicon): string {
+  const refFa = target.fa || parsed.matchedFa
   const parts: string[] = [target.title, target.ar]
-  if (target.fa) parts.push(`ترجمهٔ رایج:\n${target.fa}`)
-  if (parsed.retranslation) parts.push(`بازترجمهٔ لغت‌محور:\n${parsed.retranslation}`)
+  if (refFa) parts.push(`ترجمهٔ مرسوم:\n${refFa}`)
+  if (parsed.retranslation) parts.push(`بازترجمهٔ وفادار بر پایهٔ دایرهٔ لغات:\n${parsed.retranslation}`)
+  if (parsed.summary) parts.push(`جانِ کلام به زبان روشن:\n${parsed.summary}`)
   if (parsed.words.length) {
     const lines = parsed.words.map((w) => {
-      const details = [w.root && `ریشه/ساختار: ${w.root}`, w.lexical && `معنای لغوی: ${w.lexical}`, w.inContext && `در جمله: ${w.inContext}`].filter(Boolean).join(' | ')
+      const details = [
+        w.root && `ریشه/ساختار: ${w.root}`,
+        w.lexical && `معنای اصیل لغوی: ${w.lexical}`,
+        w.inContext && `در جمله: ${w.inContext}`,
+        w.trap && `دام ترجمه: ${w.trap}`,
+      ]
+        .filter(Boolean)
+        .join(' | ')
       return `• ${w.word}: ${details}`
     })
     parts.push(`دایرهٔ لغات و ریشه‌شناسی:\n${lines.join('\n')}`)
   }
-  if (parsed.critique) parts.push(`سنجش ترجمهٔ رایج:\n${parsed.critique}`)
+  if (parsed.critique) parts.push(`نقد و سنجش ترجمهٔ مرسوم:\n${parsed.critique}`)
   if (parsed.misreads.length) {
-    const lines = parsed.misreads.map((m) => `✕ برداشت نادرست: ${m.wrong}\n✓ فهم دقیق متن: ${m.right}`)
-    parts.push(`پیشگیری از برداشت نادرست:\n${lines.join('\n\n')}`)
+    const lines = parsed.misreads.map((m) => `✕ برداشت نادرست: ${m.wrong}\n✓ فهم دقیق از دایرهٔ لغات: ${m.right}`)
+    parts.push(`پیشگیری از برداشت اشتباه:\n${lines.join('\n\n')}`)
   }
-  if (parsed.explanation) parts.push(`شرح عمیق:\n${parsed.explanation}`)
+  if (parsed.explanation) parts.push(`شرح عمیق جمله‌محور:\n${parsed.explanation}`)
   return parts.filter(Boolean).join('\n\n')
 }
 
 function buildChatFallbackBody(target: LexiconTarget): string {
   const prompt = [
-    'این متن عربی را بدون تبعیت از ترجمهٔ مرسوم، از ریشهٔ اصیل واژگان در دایرهٔ لغات کهن عربی و ساختار نحوی خودش واکاوی و بازترجمه کن. از هم‌نام‌های فریبندهٔ عربی–فارسی پرهیز کن و برای حروف معانی ریشهٔ ساختگی ننویس (بنویس «حرف مبنی»).',
+    'این متن عربی را بدون تبعیت از ترجمهٔ مرسوم، از ریشهٔ اصیل واژگان در دایرهٔ لغات کهن عربی و ساختار نحوی خودش واکاوی، بازترجمه و عمیقاً شرح کن. از هم‌نام‌های فریبندهٔ عربی–فارسی پرهیز کن و برای حروف معانی ریشهٔ ساختگی ننویس (بنویس «حرف مبنی»).',
     target.fullAr && target.fullAr !== target.ar ? `بافت کل بند (فقط برای تشخیص مرجع ضمایر):\n${target.fullAr}` : '',
-    'پاسخ را دقیقاً و بدون مارک‌داون در همین پنج بخش با برچسب‌های زیر بنویس:',
+    target.fullFa && !target.fa ? `ترجمهٔ کل بند (برای یافتن بخش معادل همین جمله و نقد خطاهای آن):\n${target.fullFa}` : '',
+    'پاسخ را دقیقاً و بدون مارک‌داون با برچسب‌های زیر بنویس:',
+    target.fullFa && !target.fa ? '[[ترجمه_رایج_بخش]]\nفقط بخش متناظر همین جمله در ترجمهٔ کل بند' : '',
     '[[ترجمه]]\nبازترجمهٔ تازه و دقیق فارسی وفادار به تک‌تک واژگان و ساختار نحوی',
-    '[[واژگان]]\nدر هر خط یک واژه یا حرف با ۴ ستون جداشده با | : واژهٔ عربی | ریشه یا حرف مبنی و قالب صرفی | معنای اصیل در دایرهٔ لغات کهن عربی | معنا و کارکرد دقیق در این جمله',
-    '[[سنجش]]\nسنجش ترجمهٔ موجود با متن عربی و نشان دادن خطاها یا ظرافت‌های ازدست‌رفته',
-    '[[برداشت]]\n۱ تا ۳ سطر با ۲ ستون جداشده با | : برداشت نادرست یا سطحی رایج | فهم دقیق و وفادار به متن عربی',
-    '[[شرح]]\nشرح عمیق معنای کامل جمله از دل واژه‌ها و ساختار نحوی آن',
+    '[[خلاصه]]\nیک یا دو جملهٔ بسیار ساده و روشن دربارهٔ جانِ پیام بدون اصطلاحات نحوی',
+    '[[واژگان]]\nدر هر خط یک واژه یا حرف با ۵ ستون جداشده با | : واژهٔ عربی | ریشه یا حرف مبنی و قالب صرفی | معنای اصیل در دایرهٔ لغات کهن عربی | معنا و کارکرد دقیق در این جمله | دام ترجمه یا تفاوت با معنای امروزی (یا —)',
+    '[[سنجش]]\nنقد و سنجش ترجمهٔ مرسوم با متن عربی و نشان دادن خطاها، تحریف‌های معنایی یا ظرافت‌های ازدست‌رفته',
+    '[[برداشت]]\n۱ تا ۳ سطر با ۲ ستون جداشده با | : برداشت نادرست یا سطحی رایج | فهم دقیق و وفادار به دایرهٔ لغات متن عربی',
+    '[[شرح]]\nشرح عمیق معنای کامل جمله از دل دایرهٔ لغات و ساختار نحوی آن',
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -290,7 +377,7 @@ function buildChatFallbackBody(target: LexiconTarget): string {
     context: {
       title: target.title,
       ar: target.ar,
-      fa: target.fa,
+      fa: target.fa ?? target.fullFa,
       words: target.words,
       source: target.source,
     },
@@ -322,6 +409,7 @@ export async function* analyzeLexicon(target: LexiconTarget, opts: { signal: Abo
       ar: target.ar,
       fullAr: target.fullAr,
       fa: target.fa,
+      fullFa: target.fullFa,
       title: target.title,
       kind: target.kind,
       source: target.source,
@@ -336,32 +424,42 @@ export async function* analyzeLexicon(target: LexiconTarget, opts: { signal: Abo
   }
 
   if (!res.ok || !res.body) {
-    const code = await res
-      .json()
-      .then((x: { error?: string }) => x.error)
-      .catch(() => undefined)
-    throw new ChatError(code === 'daily_user' || code === 'daily_total' ? code : res.status >= 500 ? 'busy' : 'failed')
-  }
-
-  const reader = res.body.getReader()
-  const dec = new TextDecoder()
-  let buf = ''
-  let finished = false
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buf += dec.decode(value, { stream: true })
-    let cut: number
-    while ((cut = buf.indexOf('\n\n')) >= 0) {
-      const line = buf.slice(0, cut).trim()
-      buf = buf.slice(cut + 2)
-      if (!line.startsWith('data:')) continue
-      const ev = JSON.parse(line.slice(5)) as { t?: string; done?: boolean; error?: string }
-      if (ev.t) yield ev.t
-      if (ev.error) throw new ChatError(ev.error === 'refusal' || ev.error === 'busy' ? ev.error : 'failed')
-      if (ev.done) finished = true
+      const code = await res
+        .json()
+        .then((x: { error?: string }) => x.error)
+        .catch(() => undefined)
+      throw new ChatError(
+        code === 'daily_user' || code === 'daily_total' || code === 'unset'
+          ? code
+          : res.status >= 500
+            ? 'busy'
+            : 'failed',
+      )
     }
-  }
+
+    const reader = res.body.getReader()
+    const dec = new TextDecoder()
+    let buf = ''
+    let finished = false
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buf += dec.decode(value, { stream: true })
+      let cut: number
+      while ((cut = buf.indexOf('\n\n')) >= 0) {
+        const line = buf.slice(0, cut).trim()
+        buf = buf.slice(cut + 2)
+        if (!line.startsWith('data:')) continue
+        const ev = JSON.parse(line.slice(5)) as { t?: string; done?: boolean; error?: string }
+        if (ev.t) yield ev.t
+        if (ev.error) {
+          throw new ChatError(
+            ev.error === 'refusal' || ev.error === 'busy' || ev.error === 'unset' ? ev.error : 'failed',
+          )
+        }
+        if (ev.done) finished = true
+      }
+    }
   if (!finished) throw new ChatError('failed')
 }
 

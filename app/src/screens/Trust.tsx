@@ -1,5 +1,5 @@
 import { m } from 'framer-motion'
-import { MishkatEmblem, TazhibCorner } from '../BrandLogo'
+import { bgTrustSeal, MishkatEmblem, TazhibCorner } from '../BrandLogo'
 import { lessons } from '../data/lessons'
 import { fa } from '../store'
 import { Icon } from '../ui'
@@ -7,7 +7,7 @@ import { Icon } from '../ui'
 export function Trust({ back }: { back: () => void }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-      <header className="mk-section-hero emerald-veil" style={{ background: 'linear-gradient(125deg, #07291e 0%, #0b3d2e 50%, #0b1f44 100%)', marginBottom: 0 }}>
+      <header className="mk-section-hero emerald-veil" style={{ backgroundImage: `url(${bgTrustSeal})`, marginBottom: 0 }}>
         <TazhibCorner className="tc-tr" />
         <TazhibCorner className="tc-bl" />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
@@ -50,8 +50,13 @@ export function Trust({ back }: { back: () => void }) {
           {lessons.map((l) => (
             <div key={l.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '12px 16px', borderBottom: '1px dashed var(--line)', flexWrap: 'wrap' }}>
               <b style={{ flex: 1, minWidth: 160 }}>{l.title}</b>
-              <span className="chip ok">متن: تطبیق‌شده با منبع</span>
-              <span className={`chip ${l.review.explanation === 'verified' ? 'ok' : 'warn'}`}>توضیح: {l.review.explanation === 'verified' ? 'تأییدشده' : 'در انتظار بازبینی کارشناس'}</span>
+              <span className="trust-status-meta">
+                <em className="ok">✓ متن تطبیق‌شده با منبع</em>
+                {' · '}
+                <em className={l.review.explanation === 'verified' ? 'ok' : 'warn'}>
+                  {l.review.explanation === 'verified' ? '✓ توضیح تأییدشده' : 'توضیح در انتظار بازبینی کارشناس'}
+                </em>
+              </span>
             </div>
           ))}
         </div>
