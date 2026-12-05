@@ -44,11 +44,12 @@ jobs:
       - name: Prepare APK artifact
         run: |
           VER=$(node -p "require('./app/package.json').version")
-          cp app/android/app/build/outputs/apk/debug/app-debug.apk "Mishkat-${VER}-debug.apk"
+          mkdir -p dist-apk
+          cp app/android/app/build/outputs/apk/debug/app-debug.apk "dist-apk/Mishkat-${VER}-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: Mishkat-*-debug.apk
+          path: dist-apk/*.apk
 
   build-windows:
     runs-on: windows-latest
