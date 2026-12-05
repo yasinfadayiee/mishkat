@@ -1,7 +1,9 @@
 node_modules/
 app/dist/
+app/dist-native/
 desktop/web/
 desktop/release/
+release/
 app/android/app/build/
 app/android/build/
 app/android/.gradle/

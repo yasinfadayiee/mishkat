@@ -13,12 +13,13 @@ cpSync(SRC, DST, {
   recursive: true,
   filter: (p) => !p.replace(/\\/g, '/').includes('/dist/books/'),
 })
+rmSync(join(DST, 'sw.js'), { force: true })
 
 const booksSrc = join(SRC, 'books')
 const booksDst = join(DST, 'books')
 mkdirSync(booksDst, { recursive: true })
 
-for (const item of ['index.json', 'daily', 'quran', 'Nahj-al-Balagha-Radi', 'topics']) {
+for (const item of ['index.json', 'manifest.json', 'daily', 'quran', 'Nahj-al-Balagha-Radi', 'topics']) {
   const from = join(booksSrc, item)
   if (existsSync(from)) cpSync(from, join(booksDst, item), { recursive: true })
 }

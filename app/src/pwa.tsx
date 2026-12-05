@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { Icon, Sheet } from './ui'
+import { isNativeApp } from './url-safety'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
 }
 
-export { safeExternalUrl } from './url-safety'
+export { isNativeApp, safeExternalUrl } from './url-safety'
 
 /** ثبت سرویس‌ورکر در نسخهٔ تولید وب برای کارکرد کامل آفلاین */
 export function registerServiceWorker(): void {
   if (typeof window === 'undefined' || !import.meta.env.PROD || !('serviceWorker' in navigator)) return
+  if (isNativeApp()) return
   if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') return
   window.addEventListener(
     'load',
@@ -103,7 +105,7 @@ export function PWAInstallCard() {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall()
   const [showIOSGuide, setShowIOSGuide] = useState(false)
 
-  if (isInstalled) return null
+  if (isInstalled || isNativeApp()) return null
 
   return (
     <section className="mk-set-card mk-pwa-card">
@@ -127,6 +129,14 @@ export function PWAInstallCard() {
             {Icon.download} راهنمای افزودن به صفحهٔ اصلی
           </button>
         )}
+        <a
+          className="btn btn-ghost"
+          href="https://github.com/yasinfadayiee/mishkat/releases/latest"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {Icon.download} نسخهٔ بومی ویندوز و اندروید
+        </a>
       </div>
 
       <Sheet open={showIOSGuide} onClose={() => setShowIOSGuide(false)} label="راهنمای نصب مشکات">

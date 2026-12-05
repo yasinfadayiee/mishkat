@@ -21,7 +21,8 @@ import {
   saveViewState,
   setReadingSpot,
 } from '../app/src/reading-spot'
-import { safeExternalUrl } from '../app/src/url-safety'
+import { isNativeApp, safeExternalUrl } from '../app/src/url-safety'
+import { resolveChatUrl } from '../app/src/chat'
 import { parseChatBody, parseLexiconBody, sanitizeChatContext } from '../server'
 
 test('ensureWritableFetch upgrades getter-only fetch on object and prototype so extension assignment succeeds', () => {
@@ -354,6 +355,43 @@ test('safeExternalUrl and server chat/lexicon parsers block unsafe URLs and malf
   assert.equal(parseChatBody({ messages: [{ role: 'assistant', content: 'سلام' }] }), null)
   assert.equal(parseLexiconBody({ ar: 'ا' }), null)
   assert.ok(parseLexiconBody({ ar: 'إِنَّ مَعَ الْعُسْرِ يُسْرًا', kind: 'quran' }))
+})
+
+test('isNativeApp and resolveChatUrl route web, GitHub Pages, Electron app://, and Capacitor Android accurately', () => {
+  const g = globalThis as unknown as { window?: unknown }
+  const prevWindow = g.window
+  try {
+    // Node / SSR fallback -> /api
+    delete g.window
+    assert.equal(isNativeApp(), false)
+    assert.equal(resolveChatUrl(), '/api')
+
+    // Full-stack web origin (e.g. AI Studio / Express server) -> same-origin /api
+    g.window = { location: { protocol: 'https:', hostname: 'mishkat.example.com' } }
+    assert.equal(isNativeApp(), false)
+    assert.equal(resolveChatUrl(), '/api')
+
+    // GitHub Pages -> Worker URL
+    g.window = { location: { protocol: 'https:', hostname: 'yasinfadayiee.github.io' } }
+    assert.equal(isNativeApp(), false)
+    assert.match(resolveChatUrl(), /^https:\/\/mishkat-chat\./)
+
+    // Windows Electron app:// -> Worker URL
+    g.window = { location: { protocol: 'app:', hostname: 'mishkat' } }
+    assert.equal(isNativeApp(), true)
+    assert.match(resolveChatUrl(), /^https:\/\/mishkat-chat\./)
+
+    // Capacitor Android (https://localhost + Capacitor.isNativePlatform) -> Worker URL, NOT /api
+    g.window = {
+      location: { protocol: 'https:', hostname: 'localhost' },
+      Capacitor: { isNativePlatform: () => true },
+    }
+    assert.equal(isNativeApp(), true)
+    assert.match(resolveChatUrl(), /^https:\/\/mishkat-chat\./)
+  } finally {
+    if (prevWindow === undefined) delete g.window
+    else g.window = prevWindow
+  }
 })
 
 

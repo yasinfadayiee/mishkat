@@ -13,7 +13,7 @@ function createWindow() {
     height: 820,
     minWidth: 380,
     minHeight: 600,
-    backgroundColor: '#F7F3E9',
+    backgroundColor: '#FAF7F0',
     title: 'مشکات',
     icon: path.join(web, 'icons', 'icon-512.png'),
     autoHideMenuBar: true,

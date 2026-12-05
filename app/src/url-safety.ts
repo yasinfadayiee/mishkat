@@ -10,3 +10,12 @@ export function safeExternalUrl(raw?: string | null): string | undefined {
     return undefined
   }
 }
+
+/** تشخیص اجرای برنامه درون پوستهٔ بومی ویندوز (Electron) یا اندروید/آیفون (Capacitor) */
+export function isNativeApp(): boolean {
+  if (typeof window === 'undefined') return false
+  const proto = window.location?.protocol
+  if (proto === 'app:' || proto === 'capacitor:' || proto === 'file:') return true
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor
+  return Boolean(cap?.isNativePlatform?.())
+}

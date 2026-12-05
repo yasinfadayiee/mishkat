@@ -2,6 +2,7 @@
 // کلید API در برنامه نیست؛ فقط نشانی واسط (VITE_CHAT_URL) هنگام ساخت برنامه داده می‌شود.
 import { go } from './router'
 import { captureActiveReadingSpot } from './reading-spot'
+import { isNativeApp } from './url-safety'
 
 /** متنی که گفت‌وگو درباره‌اش است: همان چیزی که خواننده روی صفحه می‌بیند، با نشانی منبع */
 export interface ChatCtx {
@@ -32,15 +33,21 @@ export interface Chat {
 
 const KEY = 'mishkat.chats'
 const KEEP = 40
-function resolveChatUrl(): string {
+const DEFAULT_WORKER_URL = 'https://mishkat-chat.yyasinfadayie1383.workers.dev'
+
+export function resolveChatUrl(): string {
+  const configured = String(import.meta.env?.VITE_CHAT_URL || '').trim().replace(/\/$/, '')
   if (typeof window !== 'undefined') {
-    const { protocol, hostname } = window.location
+    if (isNativeApp() || window.location.hostname.endsWith('.github.io')) {
+      return configured || DEFAULT_WORKER_URL
+    }
+    const { protocol } = window.location
     // در نسخهٔ وبِ سرور کامل مِشکات، همیشه از مسیر هم‌دامنهٔ /api استفاده می‌شود تا خطای CORS رخ ندهد
-    if ((protocol === 'http:' || protocol === 'https:') && !hostname.endsWith('.github.io')) {
+    if (protocol === 'http:' || protocol === 'https:') {
       return '/api'
     }
   }
-  return String(import.meta.env?.VITE_CHAT_URL || '/api').replace(/\/$/, '')
+  return configured || '/api'
 }
 
 export const CHAT_URL = resolveChatUrl()
