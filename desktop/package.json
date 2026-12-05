@@ -9,7 +9,7 @@
   "scripts": {
     "sync": "node -e \"require('fs').cpSync('../app/dist-native','web',{recursive:true})\"",
     "start": "npm run sync && electron .",
-    "dist": "npm run sync && electron-builder --win nsis --x64"
+    "dist": "npm run sync && electron-builder --win nsis --x64 --publish never"
   },
   "build": {
     "appId": "app.mishkat.desktop",

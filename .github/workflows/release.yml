@@ -60,7 +60,6 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci --prefix app
-      - run: npm ci --prefix desktop
       - run: node scripts/build-books.mjs
       - name: Build web bundle
         shell: bash
@@ -68,7 +67,18 @@ jobs:
         env:
           VITE_CHAT_URL: ${{ vars.VITE_CHAT_URL || 'https://mishkat-chat.yyasinfadayie1383.workers.dev' }}
       - run: node scripts/make-slim-native.mjs
-      - run: npm run dist --prefix desktop
+      - name: Stage standalone desktop build (isolated from root bun.lock)
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP "win-build"
+          New-Item -ItemType Directory -Force -Path "$stage\desktop", "$stage\app\public\icons" | Out-Null
+          Copy-Item desktop\package.json, desktop\package-lock.json, desktop\main.cjs "$stage\desktop\" -Force
+          Copy-Item app\dist-native "$stage\app\dist-native" -Recurse -Force
+          Copy-Item app\public\icons\app.ico "$stage\app\public\icons\app.ico" -Force
+          npm ci --prefix "$stage\desktop"
+          npm run dist --prefix "$stage\desktop"
+          New-Item -ItemType Directory -Force -Path "desktop\release" | Out-Null
+          Copy-Item "$stage\desktop\release\Mishkat-Setup-*.exe" "desktop\release\" -Force
       - uses: actions/upload-artifact@v4
         with:
           name: windows-exe
