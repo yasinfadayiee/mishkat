@@ -109,7 +109,7 @@ function synthesizeAudio(text, outMp3) {
           stdio: 'pipe',
           timeout: 30000,
         })
-        if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 2000) return
+        if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 2000) return voice
       } catch {
         /* try next */
       }
@@ -117,13 +117,14 @@ function synthesizeAudio(text, outMp3) {
   }
   try {
     execFileSync('gtts-cli', [text, '-l', 'fa', '-o', outMp3], { stdio: 'pipe', timeout: 30000 })
-    if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 2000) return
+    if (fs.existsSync(outMp3) && fs.statSync(outMp3).size > 2000) return 'gTTS-fa'
   } catch {
     /* fallback silence */
   }
   execFileSync('ffmpeg', ['-y', '-f', 'lavfi', '-i', 'anullsrc=r=44100:cl=stereo', '-t', '10', '-q:a', '5', outMp3], {
     stdio: 'pipe',
   })
+  return 'silence'
 }
 
 function probeDurationMs(mp3Path) {
@@ -145,9 +146,9 @@ async function run() {
   console.log('1/3 تولید صدای گویندهٔ فارسی برای ۹ فصل...')
   const audioTracks = SCENES.map((s, idx) => {
     const mp3 = path.join(tmpDir, `scene-${idx}.mp3`)
-    synthesizeAudio(s.narration, mp3)
+    const engine = synthesizeAudio(s.narration, mp3)
     const durationMs = probeDurationMs(mp3)
-    console.log(`  فصل ${idx + 1}: ${s.title} (${(durationMs / 1000).toFixed(1)}s)`)
+    console.log(`  فصل ${idx + 1}: ${s.title} (${(durationMs / 1000).toFixed(1)}s, ${engine})`)
     return { ...s, mp3, durationMs }
   })
 
@@ -286,9 +287,9 @@ async function run() {
   // فصل ۴: واکاوی لغوی و دام‌های ترجمه
   await runScene(3, async () => {
     await page.evaluate(() => { location.hash = '#/book/Nahj-al-Balagha-Radi/2/0' })
-    await page.waitForTimeout(1800)
-    await page.locator('.tr-lens-opt.lexical').first().click().catch(() => {})
-    await page.waitForTimeout(2600)
+    await page.waitForTimeout(2400)
+    await page.locator('.tr-lens-opt.lexical').first().click({ timeout: 5000 }).catch(() => {})
+    await page.waitForTimeout(2800)
     await page.evaluate(() => { location.hash = '#/' })
     await page.waitForTimeout(400)
   })
@@ -330,10 +331,10 @@ async function run() {
   // فصل ۹: نگارخانه پوستر و تنظیمات
   await runScene(8, async () => {
     await page.evaluate(() => { location.hash = '#/' })
-    await page.waitForTimeout(900)
-    await page.locator('button:has-text("نگارخانهٔ پوستر امروز")').first().click().catch(() => {})
+    await page.waitForTimeout(1200)
+    await page.locator('button:has-text("نگارخانهٔ پوستر امروز")').first().click({ timeout: 5000 }).catch(() => {})
     await page.waitForTimeout(2200)
-    await page.click('.sheet-close').catch(() => {})
+    await page.click('.sheet-close', { timeout: 3000 }).catch(() => {})
     await page.waitForTimeout(500)
     await page.evaluate(() => { location.hash = '#/settings' })
     await page.waitForTimeout(2200)

@@ -101,6 +101,8 @@ jobs:
           VITE_CHAT_URL: ${{ vars.VITE_CHAT_URL || 'https://mishkat-chat.yyasinfadayie1383.workers.dev' }}
       - name: Setup Persian TTS & Playwright
         run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
           python3 -m venv "${RUNNER_TEMP}/tts-venv"
           "${RUNNER_TEMP}/tts-venv/bin/pip" install --quiet edge-tts gTTS
           echo "${RUNNER_TEMP}/tts-venv/bin" >> "$GITHUB_PATH"
