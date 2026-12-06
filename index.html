@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="paper">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      ;(function () {
+        function patch() {
+          ;[window, Object.getPrototypeOf(window)].forEach(function (o) {
+            if (!o) return
+            var d = Object.getOwnPropertyDescriptor(o, 'fetch')
+            if (!d || !d.configurable || !d.get || d.set) return
+            var fn
+            try {
+              Object.defineProperty(o, 'fetch', {
+                configurable: true,
+                enumerable: d.enumerable !== false,
+                get: function () {
+                  return fn || d.get.call(this)
+                },
+                set: function (v) {
+                  if (typeof v === 'function') fn = v
+                },
+              })
+            } catch (e) {}
+          })
+        }
+        patch()
+        document.addEventListener('readystatechange', patch)
+      })()
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#FAF7F0" />
+    <meta name="description" content="مشکات — آموزش ساده و مستند قرآن، نهج‌البلاغه و احادیث برای زندگی روزمره" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:site_name" content="مشکات" />
+    <meta property="og:title" content="مشکات" />
+    <meta property="og:description" content="مشکات — آموزش ساده و مستند قرآن، نهج‌البلاغه و احادیث برای زندگی روزمره" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="مشکات" />
+    <meta name="twitter:description" content="مشکات — آموزش ساده و مستند قرآن، نهج‌البلاغه و احادیث برای زندگی روزمره" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="مشکات" />
+    <link rel="icon" type="image/png" href="icons/icon-64.png" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>مشکات</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "مشکات",
+        "inLanguage": "fa",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "All",
+        "description": "مشکات — آموزش ساده و مستند قرآن، نهج‌البلاغه و احادیث برای زندگی روزمره",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
+    <script>
+      ;(function () {
+        try {
+          var raw = localStorage.getItem('mishkat.progress.v1')
+          if (raw) {
+            var parsed = JSON.parse(raw)
+            var map = { parchment: 'paper', noon: 'sage', isfahan: 'night', emerald: 'night' }
+            var t = parsed && parsed.theme
+            var theme = t === 'paper' || t === 'white' || t === 'sage' || t === 'night' ? t : map[t] || 'paper'
+            var colors = { paper: '#FAF7F0', white: '#FCFCFD', sage: '#F1F7F3', night: '#081223' }
+            document.documentElement.dataset.theme = theme
+            var meta = document.querySelector('meta[name="theme-color"]')
+            if (meta && colors[theme]) meta.setAttribute('content', colors[theme])
+          }
+        } catch (e) {}
+        try {
+          var day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000) % 365
+          ;['books/index.json', 'books/daily/' + Math.floor(day / 30) + '.json'].forEach(function (h) {
+            var l = document.createElement('link')
+            l.rel = 'preload'
+            l.as = 'fetch'
+            l.crossOrigin = 'anonymous'
+            l.href = h
+            document.head.appendChild(l)
+          })
+        } catch (e) {}
+      })()
+    </script>
+    <script type="module" crossorigin src="./assets/index-Cwnlfjfx.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-XKyaHtl9.js">
+    <link rel="modulepreload" crossorigin href="./assets/is-svg-component-BdopSPiB.js">
+    <link rel="modulepreload" crossorigin href="./assets/proxy-5qeC8V5m.js">
+    <link rel="modulepreload" crossorigin href="./assets/is-html-element-CtocdrOo.js">
+    <link rel="modulepreload" crossorigin href="./assets/dist-BLmgc4Bi.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DxJfuw46.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>

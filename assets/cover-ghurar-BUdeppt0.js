@@ -1,0 +1,1 @@
+var e=new URL(`cover-quran-D0F7Nr8j.webp`,import.meta.url).href,t=new URL(`cover-nahj-B7_E_dJJ.webp`,import.meta.url).href,n=new URL(`cover-ghurar-BqTYUflX.webp`,import.meta.url).href;export{t as n,e as r,n as t};
