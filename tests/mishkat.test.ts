@@ -23,7 +23,8 @@ import {
 } from '../app/src/reading-spot'
 import { isNativeApp, safeExternalUrl } from '../app/src/url-safety'
 import { resolveChatUrl } from '../app/src/chat'
-import { parseChatBody, parseLexiconBody, sanitizeChatContext } from '../server'
+import { createLocalBackend, parseChatBody, parseLexiconBody, sanitizeChatContext } from '../server'
+import { hashPassword, mergeProgress, normalizeContact, verifyPassword } from '../worker/src/shared'
 
 test('ensureWritableFetch upgrades getter-only fetch on object and prototype so extension assignment succeeds', () => {
   const baseFetch = () => 'base'
@@ -82,6 +83,10 @@ test('router parse resolves tabs, surahs, book chapters, prism routes, and query
   assert.equal(prism.q.get('r'), 'qst')
   assert.equal(href.prism('ftn'), '/prism?r=ftn')
   assert.equal(href.prism(undefined, 'صبر'), '/prism?q=%D8%B5%D8%A8%D8%B1')
+
+  const adminRoute = parse('#/admin')
+  assert.equal(adminRoute.tab, 'admin')
+  assert.equal(adminRoute.view, null)
 
   assert.equal(href.chapter('Nahj-al-Balagha-Radi', 2, 0, 1), '/book/Nahj-al-Balagha-Radi/2/0?i=1')
 })
@@ -248,6 +253,7 @@ test('every lesson and chapter maps explicitly to a museum gallery artwork key w
 
   for (const lesson of LESSONS) {
     assert.ok(lesson.id in LESSON_ART_KEYS, `missing explicit gallery key for lesson ${lesson.id}`)
+    assert.equal(typeof lesson.verified, 'boolean')
     const key = lessonArtKeyOf(lesson.id)
     assert.ok(key && !key.includes('covers/'), `invalid gallery key for ${lesson.id}: ${key}`)
   }
@@ -392,6 +398,73 @@ test('isNativeApp and resolveChatUrl route web, GitHub Pages, Electron app://, a
     if (prevWindow === undefined) delete g.window
     else g.window = prevWindow
   }
+})
+
+test('normalizeContact, password hashing, progress merge, and auth/telemetry/admin backend work cleanly', async () => {
+  assert.deepEqual(normalizeContact('۰۹۱۲-۳۴۵-۶۷۸۹'), {
+    type: 'phone',
+    norm: '+989123456789',
+    display: '09123456789',
+  })
+  assert.deepEqual(normalizeContact(' +989351112233 '), {
+    type: 'phone',
+    norm: '+989351112233',
+    display: '09351112233',
+  })
+  assert.deepEqual(normalizeContact('User.Name@Example.COM'), {
+    type: 'email',
+    norm: 'user.name@example.com',
+    display: 'user.name@example.com',
+  })
+  assert.equal(normalizeContact('not-a-contact'), null)
+
+  const hash = await hashPassword('secret123')
+  assert.equal(await verifyPassword('secret123', hash), true)
+  assert.equal(await verifyPassword('wrongpass', hash), false)
+
+  const merged = mergeProgress(
+    { name: 'سارا', completed: { 'anger-key': '2026-12-01' }, marks: [{ key: 'q:1:1', title: 'حمد', text: '...', at: '2026-12-01' }] },
+    { completed: { hope: '2026-12-06' }, marks: [{ key: 'q:2:255', title: 'بقره', text: '...', at: '2026-12-06' }] },
+  )
+  assert.equal(merged.name, 'سارا')
+  assert.equal(Object.keys(merged.completed ?? {}).length, 2)
+  assert.equal(merged.marks?.length, 2)
+
+  const backend = createLocalBackend()
+  const regPhone = await backend.register({
+    contact: '۰۹۱۲۳۴۵۶۷۸۹',
+    password: 'mishkat2026',
+    name: 'کاربر موبایل',
+    platform: 'android',
+    progress: { completed: { 'anger-key': '2026-12-06' } },
+  })
+  assert.equal(regPhone.status, 200)
+
+  const dup = await backend.register({ contact: '+989123456789', password: 'anotherpass' })
+  assert.equal(dup.status, 409)
+
+  const regEmail = await backend.register({
+    contact: 'reader@mishkat.ir',
+    password: 'mishkat2026',
+    name: 'کاربر ایمیل',
+    platform: 'web',
+  })
+  assert.equal(regEmail.status, 200)
+
+  await backend.telemetry(undefined, { deviceId: 'device-abc-123', platform: 'android', event: 'quran', path: '/quran/2' })
+  await backend.telemetry(undefined, { deviceId: 'device-web-999', platform: 'web', event: 'prism', path: '/prism' })
+
+  const ov = backend.adminOverview()
+  assert.equal(ov.kpis.totalUsers, 2)
+  assert.equal(ov.kpis.phoneUsers, 1)
+  assert.equal(ov.kpis.emailUsers, 1)
+  assert.equal(ov.kpis.dauToday, 2)
+  assert.equal(ov.features30d.quran, 1)
+  assert.equal(ov.features30d.prism, 1)
+
+  const usersList = backend.adminUsers('موبایل', 'android', 'phone')
+  assert.equal(usersList.total, 1)
+  assert.equal(usersList.users[0].contactDisplay, '09123456789')
 })
 
 

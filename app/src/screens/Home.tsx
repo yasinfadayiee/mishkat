@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { trackEvent } from '../auth'
 import { lastPlace, loadDay, loadIndex, type BookMeta, type DailyAyah, type DailySaying, type Place } from '../books'
 import {
   artRootPrismPoster,
@@ -20,7 +21,10 @@ import {
 } from '../BrandLogo'
 import { askAbout } from '../chat'
 import { TranslationBox } from '../LexiconAnalysis'
-import { PosterStudio, type PosterPiece } from '../PosterStudio'
+import type { PosterPiece } from '../PosterStudio'
+
+const PosterStudio = lazy(() => import('../PosterStudio').then((x) => ({ default: x.PosterStudio })))
+const TutorialModal = lazy(() => import('../TutorialModal').then((x) => ({ default: x.TutorialModal })))
 import { lessonCard } from '../data/lesson-index'
 import { situations } from '../data/paths'
 import { surahName } from '../data/surah-fa'
@@ -81,6 +85,7 @@ export function Home({ openPlace }: { openPlace: (p: Place) => void }) {
   const [sit, setSit] = useState<Situation | null>(null)
   const [allSits, setAllSits] = useState(false)
   const [posterOpen, setPosterOpen] = useState<{ open: boolean; idx: number }>({ open: false, idx: 0 })
+  const [tutOpen, setTutOpen] = useState(false)
   const [books, setBooks] = useState<BookMeta[]>([])
   const place = lastPlace()
   const { d: daily, failed } = useDaily()
@@ -182,6 +187,9 @@ export function Home({ openPlace }: { openPlace: (p: Place) => void }) {
                   {w}
                 </button>
               ))}
+              <button type="button" className="mk-hero-tut-pill" onClick={() => setTutOpen(true)}>
+                {Icon.play} ویدیوی آموزش کامل برنامه
+              </button>
             </div>
           </div>
         </header>
@@ -221,7 +229,14 @@ export function Home({ openPlace }: { openPlace: (p: Place) => void }) {
             <p>یک آیهٔ روشنگر و یک حکمت از امیرالمؤمنین (ع) در قاب تذهیبِ امروزت</p>
           </div>
           {posterPieces.length > 0 && (
-            <button type="button" className="link-btn" onClick={() => setPosterOpen({ open: true, idx: 0 })}>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                trackEvent('poster', '/')
+                setPosterOpen({ open: true, idx: 0 })
+              }}
+            >
               {Icon.card} نگارخانهٔ پوستر امروز ←
             </button>
           )}
@@ -461,7 +476,7 @@ export function Home({ openPlace }: { openPlace: (p: Place) => void }) {
         <div className="mk-garden-compass-shell" style={{ backgroundImage: `url(${bgTopicsGarden})` }}>
           <TazhibCorner className="tc-tr" />
           <TazhibCorner className="tc-bl" />
-          <div className="mk-garden-head">
+          <div className="mk-sec-head mk-garden-head">
             <div>
               <span className="eyebrow" style={{ color: 'var(--gold-hi)' }}>خلوتِ تأمل · هم‌پای زندگی امروز</span>
               <h2>الان در چه حالی هستی؟</h2>
@@ -486,12 +501,15 @@ export function Home({ openPlace }: { openPlace: (p: Place) => void }) {
         </div>
       </section>
 
-      <PosterStudio
-        open={posterOpen.open}
-        onClose={() => setPosterOpen((s) => ({ ...s, open: false }))}
-        pieces={posterPieces}
-        initialIndex={posterOpen.idx}
-      />
+      <Suspense fallback={null}>
+        <PosterStudio
+          open={posterOpen.open}
+          onClose={() => setPosterOpen((s) => ({ ...s, open: false }))}
+          pieces={posterPieces}
+          initialIndex={posterOpen.idx}
+        />
+        <TutorialModal open={tutOpen} onClose={() => setTutOpen(false)} />
+      </Suspense>
 
       <Sheet open={allSits} onClose={() => setAllSits(false)} label="وقتی…">
         <h3 className="h2 sheet-title">وقتی…</h3>

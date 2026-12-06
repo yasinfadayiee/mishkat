@@ -1,5 +1,6 @@
 // موتور واکاوی لغوی و بازترجمهٔ عمیق: بر پایهٔ ریشه و دایرهٔ لغات عربی با کش محلی و واسط سمت سرور
 import { findItem, loadChapter, loadSurah, norm } from './books'
+import { getAuthSession, trackEvent } from './auth'
 import { CHAT_URL, ChatError } from './chat'
 import { lookupBuiltinLexicon } from './data/lexicon-seed'
 import { surahName } from './data/surah-fa'
@@ -391,9 +392,14 @@ export async function* analyzeLexicon(target: LexiconTarget, opts: { signal: Abo
 
   const post = async (endpoint: '/lexicon' | '/chat', body: string) => {
     try {
+      const token = getAuthSession()?.token
+      trackEvent('lexicon', target.path ?? '/lexicon')
       return await fetch(`${CHAT_URL}${endpoint}`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
         body,
         signal: opts.signal,
       })

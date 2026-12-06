@@ -1,5 +1,4 @@
-# نسخهٔ وب را از کد منبع می‌سازد و خروجی را روی شاخهٔ gh-pages می‌گذارد.
-# سایتِ منتشرشده تا وقتی منبع انتشار GitHub Pages دستی عوض نشود، همان شاخهٔ main می‌ماند.
+# نسخهٔ وب را از کد منبع می‌سازد، ویدیوی آموزشی را تولید می‌کند و خروجی را روی شاخهٔ gh-pages می‌گذارد.
 name: build-web
 on:
   push:
@@ -25,8 +24,19 @@ jobs:
       - run: node scripts/build-books.mjs
       - run: npm run build --prefix app
         env:
-          # نشانی واسط گفت‌وگو (Cloudflare Worker)؛ اگر خالی باشد صفحهٔ گفت‌وگو می‌گوید هنوز راه‌اندازی نشده
-          VITE_CHAT_URL: ${{ vars.VITE_CHAT_URL }}
+          VITE_CHAT_URL: ${{ vars.VITE_CHAT_URL || 'https://mishkat-chat.yyasinfadayie1383.workers.dev' }}
+      - name: Setup Persian TTS & Playwright for tutorial video
+        run: |
+          python3 -m venv "${RUNNER_TEMP}/tts-venv"
+          "${RUNNER_TEMP}/tts-venv/bin/pip" install --quiet edge-tts gTTS
+          echo "${RUNNER_TEMP}/tts-venv/bin" >> "$GITHUB_PATH"
+          mkdir -p "${RUNNER_TEMP}/pw"
+          npm install --prefix "${RUNNER_TEMP}/pw" --no-save playwright
+          "${RUNNER_TEMP}/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render Persian voiced tutorial video (MP4)
+        env:
+          PW_PATH: ${{ runner.temp }}/pw/node_modules/playwright/index.mjs
+        run: node scripts/render-tutorial-video.mjs
       - name: Publish dist to gh-pages
         run: |
           cd app/dist

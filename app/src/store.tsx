@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { fetchRemoteAccount, getAuthSession, syncProgress } from './auth'
 
 /** چهار پوستهٔ هماهنگ با هویت بصری مشکات (سه پوستهٔ روشن عاجی/زمردی + پوستهٔ شبانهٔ سرمه‌ای-زمردی) */
 export type ThemeId = 'paper' | 'white' | 'sage' | 'night'
@@ -174,15 +175,46 @@ const Ctx = createContext<Store | null>(null)
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [p, setP] = useState<Progress>(load)
 
+  const hydratedRemote = useRef(false)
+  const syncMounted = useRef(false)
+
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(p))
     } catch {
       /* بدون ذخیره‌سازی هم اپ کار می‌کند */
     }
+    if (!syncMounted.current) {
+      syncMounted.current = true
+      return
+    }
+    if (!getAuthSession()) return
+    const timer = setTimeout(() => {
+      void syncProgress(p, p.name)
+    }, 1800)
+    return () => clearTimeout(timer)
   }, [p])
 
-  // پوستهٔ خودکار هر چند دقیقه با هنگامِ روز هماهنگ می‌شود
+  // بازیابی پیشرفت ذخیره‌شدهٔ حساب در ابر هنگام باز شدن برنامه
+  useEffect(() => {
+    if (hydratedRemote.current || !getAuthSession()) return
+    hydratedRemote.current = true
+    fetchRemoteAccount()
+      .then((res) => {
+        if (!res?.progress) return
+        const remote = res.progress as Partial<Progress>
+        setP((prev) => ({
+          ...prev,
+          ...remote,
+          onboarded: prev.onboarded || Boolean(remote.onboarded),
+          name: (res.user.name || remote.name || prev.name || '').trim(),
+          theme: migrateTheme(remote.theme ?? prev.theme),
+        }))
+      })
+      .catch(() => {})
+  }, [])
+
+  // پوسته و رنگ نوار وضعیت سیستم
   useEffect(() => {
     const apply = () => {
       const theme = p.theme
@@ -193,7 +225,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg1').trim()
         document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
         import('@capacitor/core').then(({ Capacitor, SystemBars, SystemBarsStyle }) => {
-          if (Capacitor.isNativePlatform()) SystemBars.setStyle({ style: SystemBarsStyle.Light }).catch(() => {})
+          if (Capacitor.isNativePlatform()) {
+            SystemBars.setStyle({ style: theme === 'night' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
+          }
         })
       })
     }

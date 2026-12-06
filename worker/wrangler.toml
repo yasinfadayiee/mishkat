@@ -5,7 +5,7 @@ compatibility_date = "2026-10-01"
 
 [vars]
 # فقط همین دامنه‌ها می‌توانند درخواست بفرستند (وب، حالت توسعه، ویندوز و اندروید/آیفون)
-ALLOWED_ORIGINS = "https://yasinfadayiee.github.io,http://localhost:5173,app://mishkat,https://localhost,capacitor://localhost"
+ALLOWED_ORIGINS = "https://yasinfadayiee.github.io,http://localhost:5173,http://localhost:4173,http://localhost:3000,http://localhost,https://localhost,capacitor://localhost,app://mishkat"
 GEMINI_MODELS = "gemini-3.6-flash,gemini-3.5-flash-lite"
 DAILY_PER_USER = "20"
 DAILY_TOTAL = "400"
@@ -14,3 +14,8 @@ DAILY_TOTAL = "400"
 [[kv_namespaces]]
 binding = "LIMITS"
 id = "4579687db30243ecb4d0615f417379cb"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mishkat-db"
+database_id = "1a2bfff1-ee0c-4812-bcb3-0e8f7ebc94f1"

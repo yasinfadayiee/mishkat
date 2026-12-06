@@ -573,8 +573,9 @@ function LexiconPanel({ target, initialSeg = 'all', onClose, onCached }: Lexicon
         </div>
         <div className="lex-head-actions">
           {busy ? (
-            <button type="button" className="lex-act" onClick={stop}>
-              توقف
+            <button type="button" className="lex-act" onClick={stop} aria-label="توقف واکاوی">
+              {Icon.close}
+              <span>توقف</span>
             </button>
           ) : (
             <>

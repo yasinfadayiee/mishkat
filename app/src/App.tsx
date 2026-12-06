@@ -1,11 +1,11 @@
 import { AnimatePresence, LazyMotion, m, MotionConfig } from 'framer-motion'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { trackEvent, useAuth } from './auth'
 import { findItem, loadIndex, type BookMeta, type Place } from './books'
 import { ErrorBoundary, LoadFail, Skeleton, useLoad } from './load'
 import { scheduleReminders } from './reminder'
 import { consumeMatchingSpot, flashRestoredElement } from './reading-spot'
 import { back, canGoBack, go, href, useRoute, type Tab } from './router'
-import { Home } from './screens/Home'
 import { onToast } from './share'
 import { StoreProvider, useStore } from './store'
 import { AmbientBackdrop, MishkatEmblem, MishkatLockup, sectionBackdropOf } from './BrandLogo'
@@ -13,6 +13,9 @@ import { OfflineBanner } from './pwa'
 import { Girih, Icon } from './ui'
 import { VERSION } from './version'
 
+const Home = lazy(() => import('./screens/Home').then((x) => ({ default: x.Home })))
+const AdminScreen = lazy(() => import('./screens/Admin'))
+const AuthSheet = lazy(() => import('./AccountModal').then((x) => ({ default: x.AuthSheet })))
 const loadBookScreens = () => import('./screens/Book')
 const loadQuran = () => import('./screens/Quran')
 const loadLibrary = () => import('./screens/Library')
@@ -115,8 +118,10 @@ function Toaster() {
 
 function Shell() {
   const { p, set } = useStore()
+  const auth = useAuth()
   const route = useRoute()
   const [lastTab, setLastTab] = useState<Tab>(route.tab ?? 'home')
+  const [authOpen, setAuthOpen] = useState(false)
   const tab = route.tab ?? lastTab
   useEffect(() => {
     if (route.tab) setLastTab(route.tab)
@@ -135,25 +140,52 @@ function Shell() {
 
   const scrolls = useRef<Record<string, number>>({})
   const shown = useRef(tab)
+
+  useEffect(() => {
+    trackEvent('app_open', route.path)
+  }, [])
+
+  useEffect(() => {
+    if (view?.kind === 'surah') trackEvent('quran', route.path)
+    else if (view?.kind === 'lesson') trackEvent('lesson', route.path)
+    else if (view?.kind === 'chapter' || view?.kind === 'toc') trackEvent('library', route.path)
+    else if (tab === 'quran') trackEvent('quran', route.path)
+    else if (tab === 'library') trackEvent('library', route.path)
+    else if (tab === 'prism') trackEvent('prism', route.path)
+    else if (tab === 'chat') trackEvent('chat', route.path)
+    else if (tab === 'search') trackEvent('search', route.path)
+  }, [tab, view?.kind, route.path])
+
+  // ذخیرهٔ پیوستهٔ جایگاه اسکرول در زمان مشاهدهٔ زبانه‌ها تا با بستن کتاب یا سوره صفر نشود
+  useEffect(() => {
+    if (view) return
+    const onScroll = () => {
+      scrolls.current[tab] = window.scrollY
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [tab, view])
+
   useLayoutEffect(() => {
     if (shown.current !== tab) {
-      scrolls.current[shown.current] = window.scrollY
       shown.current = tab
     }
     if (view) return
     const spot = consumeMatchingSpot(tabPath(tab))
     const y = spot ? spot.scrollTop : (scrolls.current[tab] ?? 0)
     let n = 0
+    let rafId = 0
     const restore = () => {
       window.scrollTo({ top: y })
-      if (Math.abs(window.scrollY - y) > 2 && n++ < 20) {
-        requestAnimationFrame(restore)
+      if (Math.abs(window.scrollY - y) > 2 && n++ < 45) {
+        rafId = requestAnimationFrame(restore)
       } else if (spot?.anchorSelector) {
         const el = document.querySelector<HTMLElement>(spot.anchorSelector)
         if (el) flashRestoredElement(el)
       }
     }
     restore()
+    return () => cancelAnimationFrame(rafId)
   }, [tab, view])
 
   useEffect(() => {
@@ -261,9 +293,21 @@ function Shell() {
               <span className="mk-tl-txt">جست‌وجو</span>
               <kbd aria-hidden>/</kbd>
             </button>
-            <button className={`mk-tool-pill ${tab === 'trust' ? 'on' : ''}`} onClick={() => go('/trust')} aria-label="زنجیرهٔ اعتبار">
+            <button className={`mk-tool-pill mk-tool-icon mk-mobile-only ${tab === 'prism' ? 'on' : ''}`} onClick={() => go('/prism')} aria-label="منشور واژگان" title="منشور واژگان">
+              {Icon.lexicon}
+            </button>
+            <button className={`mk-tool-pill mk-hide-sm ${tab === 'trust' ? 'on' : ''}`} onClick={() => go('/trust')} aria-label="زنجیرهٔ اعتبار">
               {Icon.shield}
               <span className="mk-tl-txt">اصالت و سند</span>
+            </button>
+            <button
+              type="button"
+              className={`mk-tool-pill mk-tool-icon mk-acct-btn ${auth ? 'signed' : ''}`}
+              onClick={() => (auth ? go('/notes') : setAuthOpen(true))}
+              aria-label={auth ? 'حساب کاربری و دفتر من' : 'ثبت‌نام یا ورود با موبایل / ایمیل'}
+              title={auth ? (auth.user.name || auth.user.contactDisplay) : 'ثبت‌نام / ورود'}
+            >
+              {auth ? <span className="mk-acct-initial">{(auth.user.name || auth.user.contactDisplay || 'م').slice(0, 1)}</span> : Icon.me}
             </button>
             <button
               type="button"
@@ -274,7 +318,7 @@ function Shell() {
             >
               <span className="mk-theme-orb" />
             </button>
-            <button className={`mk-tool-pill mk-tool-icon ${tab === 'settings' ? 'on' : ''}`} onClick={() => go('/settings')} aria-label="تنظیمات">
+            <button className={`mk-tool-pill mk-tool-icon ${tab === 'settings' || tab === 'admin' ? 'on' : ''}`} onClick={() => go('/settings')} aria-label="تنظیمات">
               {Icon.gear}
             </button>
           </div>
@@ -293,6 +337,7 @@ function Shell() {
             {tab === 'search' && <SearchPage initial={route.q.get('q') ?? ''} />}
             {tab === 'prism' && <PrismScreen initialRoot={route.q.get('r') ?? undefined} initialQuery={route.q.get('q') ?? undefined} />}
             {tab === 'trust' && <Trust back={() => back('/')} />}
+            {tab === 'admin' && <AdminScreen />}
           </m.div>
         </Suspense>
       </main>
@@ -317,17 +362,18 @@ function Shell() {
       </nav>
 
       <Suspense fallback={<div className="study reader"><div className="reader-scroll"><div className="reader-body"><Skeleton kind="reader" rows={3} /></div></div></div>}>
-        <AnimatePresence>
-          {view?.kind === 'lesson' && <LessonScreen key={`lesson-${view.id}`} id={view.id} onClose={close(tabPath(lastTab))} />}
-          {view?.kind === 'surah' && <SurahReader key="surah" n={view.n} ayah={view.ayah} onClose={close('/quran')} />}
-          {view?.kind === 'topic' && <TopicReader key={`topic-${view.id}`} id={view.id} onClose={close('/library/topics')} />}
-          {view?.kind === 'toc' && <WithBook key={`toc-${view.book}`} id={view.book}>{(meta) => <BookToc meta={meta} onClose={close('/library')} />}</WithBook>}
-          {view?.kind === 'chapter' && (
-            <WithBook key={`ch-${view.book}`} id={view.book}>
-              {(meta) => <ChapterReader meta={meta} sec={view.sec} ch={view.ch} focus={view.focus} onClose={close(href.toc(view.book))} />}
-            </WithBook>
-          )}
-        </AnimatePresence>
+        {view?.kind === 'lesson' && <LessonScreen key={`lesson-${view.id}`} id={view.id} onClose={close(tabPath(lastTab))} />}
+        {view?.kind === 'surah' && <SurahReader key="surah" n={view.n} ayah={view.ayah} onClose={close('/quran')} />}
+        {view?.kind === 'topic' && <TopicReader key={`topic-${view.id}`} id={view.id} onClose={close('/library/topics')} />}
+        {view?.kind === 'toc' && <WithBook key={`toc-${view.book}`} id={view.book}>{(meta) => <BookToc meta={meta} onClose={close('/library')} />}</WithBook>}
+        {view?.kind === 'chapter' && (
+          <WithBook key={`ch-${view.book}-${view.sec}-${view.ch}`} id={view.book}>
+            {(meta) => <ChapterReader meta={meta} sec={view.sec} ch={view.ch} focus={view.focus} onClose={close(href.toc(view.book))} />}
+          </WithBook>
+        )}
+      </Suspense>
+      <Suspense fallback={null}>
+        <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} defaultMode="register" />
       </Suspense>
       <Toaster />
     </div>

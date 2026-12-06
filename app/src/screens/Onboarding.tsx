@@ -1,9 +1,13 @@
 import { AnimatePresence, m } from 'framer-motion'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { artRootPrismPoster, bgLibraryHall, bgTrustSeal, heroSanctuary, MishkatEmblem, MishkatLockup, OrnamentDivider } from '../BrandLogo'
+import { AuthSheet } from '../AccountModal'
+import { useAuth } from '../auth'
 import { NUR } from '../data/verses'
 import { useStore } from '../store'
 import { Icon } from '../ui'
+
+const TutorialModal = lazy(() => import('../TutorialModal').then((x) => ({ default: x.TutorialModal })))
 
 const SLIDES = [
   {
@@ -39,13 +43,17 @@ const SLIDES = [
 
 export function Onboarding() {
   const { set } = useStore()
+  const auth = useAuth()
   const [i, setI] = useState(0)
   const [name, setName] = useState('')
+  const [tutOpen, setTutOpen] = useState(false)
+  const [authOpen, setAuthOpen] = useState(false)
   const last = i === SLIDES.length
   const slide = SLIDES[Math.min(i, SLIDES.length - 1)]
   const bgArt = last ? heroSanctuary : slide.art
+  const isCoarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 
-  const finish = () => set((x) => ({ ...x, onboarded: true, name: name.trim() }))
+  const finish = () => set((x) => ({ ...x, onboarded: true, name: (name.trim() || x.name).trim() }))
 
   return (
     <div className="onboard-full onboard-brand">
@@ -93,7 +101,20 @@ export function Onboarding() {
               <>
                 <h1>خوش آمدی</h1>
                 <p className="lead">دوست داری با چه نامی صدایت کنیم؟</p>
-                <input className="text-input" placeholder="نام تو (اختیاری)" aria-label="نام تو" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && finish()} autoFocus />
+                <input
+                  className="text-input"
+                  placeholder="نام تو (اختیاری)"
+                  aria-label="نام تو"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && finish()}
+                  autoFocus={!isCoarse}
+                />
+                {!auth && (
+                  <button type="button" className="btn btn-emerald" style={{ width: '100%', marginTop: 12 }} onClick={() => setAuthOpen(true)}>
+                    {Icon.me} ثبت‌نام با شماره تلفن یا ایمیل (حفظ همیشگی دفتر)
+                  </button>
+                )}
               </>
             )}
           </m.div>
@@ -104,12 +125,21 @@ export function Onboarding() {
           ))}
         </div>
         <button className="btn btn-gold" style={{ width: '100%' }} onClick={() => (last ? finish() : setI(i + 1))}>
-          {last ? 'شروع' : 'ادامه'} {Icon.next}
+          {last ? 'شروع مطالعه' : 'ادامه'} {Icon.next}
         </button>
+        {!last && (
+          <button type="button" className="btn btn-ghost" style={{ width: '100%' }} onClick={() => setTutOpen(true)}>
+            {Icon.play} تماشای ویدیوی آموزش مِشکات
+          </button>
+        )}
         <button className="btn btn-quiet onboard-skip" onClick={() => (last ? finish() : setI(SLIDES.length))}>
-          {last ? 'بعداً' : 'رد شدن'}
+          {last ? 'ادامه بدون نام' : 'رد شدن'}
         </button>
       </div>
+      <AuthSheet open={authOpen} onClose={() => setAuthOpen(false)} defaultMode="register" />
+      <Suspense fallback={null}>
+        <TutorialModal open={tutOpen} onClose={() => setTutOpen(false)} />
+      </Suspense>
     </div>
   )
 }

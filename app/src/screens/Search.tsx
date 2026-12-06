@@ -97,7 +97,10 @@ export function SearchPage({ initial = '' }: { initial?: string }) {
   const total = Object.values(res?.counts ?? {}).reduce((s, n) => s + n, 0)
 
   useEffect(() => {
-    const t = setTimeout(() => go(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : '/search', true), 400)
+    const t = setTimeout(() => {
+      if (!location.hash.startsWith('#/search')) return
+      go(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : '/search', true)
+    }, 400)
     return () => clearTimeout(t)
   }, [q])
 

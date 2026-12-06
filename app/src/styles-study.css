@@ -95,8 +95,8 @@
 /* سربرگ تصویری */
 .study-hero {
   position: relative;
-  height: min(62vh, 520px);
-  min-height: 380px;
+  height: min(56svh, 480px);
+  min-height: 320px;
   display: flex;
   align-items: flex-end;
   isolation: isolate;
@@ -116,6 +116,11 @@
   }
   to {
     transform: scale(1.12) translateY(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-hero-art {
+    animation: none;
   }
 }
 .study-hero .fx-dust {

@@ -142,18 +142,42 @@ export function PosterStudio({
       ctx.font = '700 28px "Vazirmatn", sans-serif'
       ctx.fillText(active.kicker, W / 2, 185)
 
+      // محاسبهٔ پویای اندازهٔ قلم برای جلوگیری از هم‌پوشانی با پاورقی پوستر در متون بلند
+      const arText = active.kind === 'quran' ? `﴿ ${cleanAr} ﴾` : cleanAr
+      let arSize = 52
+      ctx.font = `${arSize}px "ArParen", "Amiri Quran", "Amiri", serif`
+      let arWrapped = wrapCanvasLines(ctx, arText, W - 240)
+      while (arWrapped.length > 5 && arSize > 36) {
+        arSize -= 4
+        ctx.font = `${arSize}px "ArParen", "Amiri Quran", "Amiri", serif`
+        arWrapped = wrapCanvasLines(ctx, arText, W - 220)
+      }
+      arWrapped = arWrapped.slice(0, 6)
+
+      let faSize = 36
+      ctx.font = `700 ${faSize}px "Vazirmatn", sans-serif`
+      let faWrapped = wrapCanvasLines(ctx, shownFa, W - 240)
+      while (arWrapped.length * (arSize * 1.65) + faWrapped.length * (faSize * 1.65) > H - 560 && faSize > 26) {
+        faSize -= 2
+        ctx.font = `700 ${faSize}px "Vazirmatn", sans-serif`
+        faWrapped = wrapCanvasLines(ctx, shownFa, W - 220)
+      }
+      const faStep = Math.round(faSize * 1.66)
+      const maxFaLines = Math.max(3, Math.floor((H - 220 - (290 + arWrapped.length * Math.round(arSize * 1.68) + 86)) / faStep))
+      faWrapped = faWrapped.slice(0, maxFaLines)
+
       // متن عربی
       ctx.fillStyle = arColor
-      ctx.font = '52px "ArParen", "Amiri Quran", "Amiri", serif'
-      const arWrapped = wrapCanvasLines(ctx, active.kind === 'quran' ? `﴿ ${cleanAr} ﴾` : cleanAr, W - 280).slice(0, 6)
-      let y = 330
+      ctx.font = `${arSize}px "ArParen", "Amiri Quran", "Amiri", serif`
+      let y = 300
+      const arStep = Math.round(arSize * 1.68)
       for (const line of arWrapped) {
         ctx.fillText(line, W / 2, y)
-        y += 90
+        y += arStep
       }
 
       // خط جداکنندهٔ زرین
-      y += 24
+      y += 20
       ctx.strokeStyle = gold
       ctx.globalAlpha = 0.55
       ctx.lineWidth = 1.5
@@ -162,15 +186,14 @@ export function PosterStudio({
       ctx.lineTo(W / 2 + 140, y)
       ctx.stroke()
       ctx.globalAlpha = 1
-      y += 66
+      y += 60
 
       // ترجمه یا جان کلام فارسی
       ctx.fillStyle = faColor
-      ctx.font = '700 36px "Vazirmatn", sans-serif'
-      const faWrapped = wrapCanvasLines(ctx, shownFa, W - 280).slice(0, 7)
+      ctx.font = `700 ${faSize}px "Vazirmatn", sans-serif`
       for (const line of faWrapped) {
         ctx.fillText(line, W / 2, y)
-        y += 62
+        y += faStep
       }
 
       // منبع و نشان مشکات در پایین پوستر
@@ -229,7 +252,7 @@ export function PosterStudio({
                 className={`ps-tab-btn ${safeIdx === idx ? 'on' : ''}`}
                 onClick={() => setPieceIdx(idx)}
               >
-                {item.kind === 'quran' ? 'آیهٔ روشنگر امروز' : 'حکمت امروز نهج‌البلاغه'}
+                {item.kind === 'quran' ? 'آیهٔ امروز' : 'حکمت نهج‌البلاغه'}
               </button>
             ))}
           </div>

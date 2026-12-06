@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { AccountCard } from '../AccountModal'
 import { AutoText } from '../autotext'
 import { parseBackup, persistStorage, restoreBackup, saveBackup } from '../backup'
 import { loadIndex, norm } from '../books'
@@ -14,6 +15,8 @@ import { bgMeDesk, lessonArtOf, MishkatEmblem, MishkatLockup, TazhibCorner } fro
 import { PWAInstallCard } from '../pwa'
 import { ConfirmSheet, Icon } from '../ui'
 import { VERSION } from '../version'
+
+const TutorialModal = lazy(() => import('../TutorialModal').then((x) => ({ default: x.TutorialModal })))
 
 const THEMES: { id: ThemeId; name: string; colors: string[] }[] = [
   { id: 'paper', name: 'کاغذ سمرقند', colors: ['#FAF7F0', '#0A3B2C', '#C99E32'] },
@@ -102,6 +105,8 @@ export function Me({ openMark }: { openMark: (key: string) => void }) {
           </div>
         </div>
       </header>
+
+      <AccountCard compact />
 
       {empty ? (
         <div className="empty-state">
@@ -413,6 +418,7 @@ export function Settings() {
   const { p, set } = useStore()
   const file = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
+  const [tutOpen, setTutOpen] = useState(false)
   const [pendingRestore, setPendingRestore] = useState<{ data: Record<string, string>; summary: string } | null>(null)
   useEffect(() => {
     persistStorage()
@@ -449,6 +455,8 @@ export function Settings() {
           </button>
         </div>
       </header>
+
+      <AccountCard />
 
       <div className="mk-settings-bento">
         <section className="mk-set-card">
@@ -546,6 +554,16 @@ export function Settings() {
         </section>
 
         <PWAInstallCard />
+
+        <section className="mk-set-card">
+          <h2 className="set-h">ویدیو و راهنمای آموزش مِشکات</h2>
+          <p className="muted" style={{ marginTop: 0 }}>
+            آموزش کامل گام‌به‌گام کار با قرآن، بازترجمهٔ لغوی، منشور واژگان، درس‌نامه‌ها، هم‌صحبت هوشمند و حساب کاربری.
+          </p>
+          <button type="button" className="btn btn-gold" onClick={() => setTutOpen(true)}>
+            {Icon.play} تماشای ویدیوی آموزش برنامه
+          </button>
+        </section>
       </div>
 
       <ConfirmSheet
@@ -569,15 +587,29 @@ export function Settings() {
           متن قرآن از تنزیل با ترجمهٔ آیت‌الله مکارم شیرازی؛ احادیث شیعه از پایگاه ثقلین؛ غررالحکم و تحف‌العقول از پیکرهٔ OpenITI؛ صحیفهٔ سجادیه از ویکی‌نبشتهٔ عربی؛ تلاوت از EveryAyah.
         </p>
         <p className="muted">ترجمه‌ها، «یعنی چه؟» و شرح‌ها پیش‌نویس‌اند. اگر جایی خطا دیدی، از منوی «⋯» کنار همان متن گزارش بده.</p>
-        <button className="card trust-banner" onClick={() => go('/trust')}>
-          <span className="shield">{Icon.shield}</span>
-          <span style={{ flex: 1 }}>
-            <b style={{ display: 'block' }}>زنجیرهٔ اعتبار مشکات</b>
-            <small className="muted">منابع، روش تطبیق و وضعیت بازبینی</small>
-          </span>
-          <span style={{ color: 'var(--gold)' }}>←</span>
-        </button>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
+          <button className="card trust-banner" style={{ flex: '1 1 260px' }} onClick={() => go('/trust')}>
+            <span className="shield">{Icon.shield}</span>
+            <span style={{ flex: 1 }}>
+              <b style={{ display: 'block' }}>زنجیرهٔ اعتبار مشکات</b>
+              <small className="muted">منابع، روش تطبیق و وضعیت بازبینی</small>
+            </span>
+            <span style={{ color: 'var(--gold)' }}>←</span>
+          </button>
+          <button className="card trust-banner" style={{ flex: '0 1 220px' }} onClick={() => go('/admin')}>
+            <span className="shield">{Icon.gear}</span>
+            <span style={{ flex: 1 }}>
+              <b style={{ display: 'block' }}>پنل مدیریت و آمار</b>
+              <small className="muted">ورود مدیر برنامه</small>
+            </span>
+            <span style={{ color: 'var(--gold)' }}>←</span>
+          </button>
+        </div>
       </section>
+
+      <Suspense fallback={null}>
+        <TutorialModal open={tutOpen} onClose={() => setTutOpen(false)} />
+      </Suspense>
     </div>
   )
 }

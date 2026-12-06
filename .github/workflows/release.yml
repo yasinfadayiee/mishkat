@@ -1,4 +1,4 @@
-# نسخهٔ اندروید (APK) و نصاب ویندوز (EXE) را خودکار می‌سازد و در GitHub Release منتشر می‌کند
+# نسخهٔ اندروید (APK)، نصاب ویندوز (EXE) و ویدیوی آموزشی را خودکار می‌سازد و در GitHub Release منتشر می‌کند
 name: release-apps
 on:
   push:
@@ -85,9 +85,44 @@ jobs:
           name: windows-exe
           path: desktop/release/Mishkat-Setup-*.exe
 
+  build-tutorial-video:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --prefix app
+      - run: node scripts/build-books.mjs
+      - run: npm run build --prefix app
+        env:
+          VITE_CHAT_URL: ${{ vars.VITE_CHAT_URL || 'https://mishkat-chat.yyasinfadayie1383.workers.dev' }}
+      - name: Setup Persian TTS & Playwright
+        run: |
+          python3 -m venv "${RUNNER_TEMP}/tts-venv"
+          "${RUNNER_TEMP}/tts-venv/bin/pip" install --quiet edge-tts gTTS
+          echo "${RUNNER_TEMP}/tts-venv/bin" >> "$GITHUB_PATH"
+          mkdir -p "${RUNNER_TEMP}/pw"
+          npm install --prefix "${RUNNER_TEMP}/pw" --no-save playwright
+          "${RUNNER_TEMP}/pw/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Render Tutorial MP4
+        env:
+          PW_PATH: ${{ runner.temp }}/pw/node_modules/playwright/index.mjs
+        run: node scripts/render-tutorial-video.mjs
+      - name: Stage Tutorial Artifact
+        run: |
+          mkdir -p dist-video
+          cp app/dist/tutorial/mishkat-tutorial-fa.mp4 dist-video/Mishkat-Tutorial-fa.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tutorial-video
+          path: dist-video/*.mp4
+
   publish-release:
     runs-on: ubuntu-latest
-    needs: [build-android, build-windows]
+    needs: [build-android, build-windows, build-tutorial-video]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -105,10 +140,10 @@ jobs:
             TAG="v${VER}"
           fi
           FA_VER=$(node -e "console.log(process.argv[1].replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]))" "$VER")
-          NOTES=$'نسخهٔ جدید مشکات با یکپارچه‌سازی امکانات Google AI Studio و هویت بصری نسخهٔ ۴:\n\n- نگارخانهٔ پوستر تذهیب (ذخیره و اشتراک پوستر آیه و حکمت روز با کیفیت بالا)\n- منشور واژگان و اطلس ریشه‌های عربی کلاسیک و دام‌های ترجمه\n- واکاوی لغوی و بازترجمهٔ عمیق نسخهٔ ۳ (جانِ کلام، جدول ۵ستونهٔ دام ترجمه، سنجش جمله به جمله)\n- نوار هوشمند بازگشت به جایگاه مطالعه و بهبود کامل حالت آفلاین و PWA\n- پشتیبانی یکپارچه در وب، ویندوز و اندروید'
+          NOTES=$'نسخهٔ جدید مشکات با ارتقای جامع کیفیت، سرعت، حساب کاربری، پنل ادمین و ویدیوی آموزشی:\n\n- ثبت‌نام و ورود با شماره تلفن همراه یا ایمیل همراه با همگام‌سازی ابری دفتر و یادداشت‌ها بین وب، اندروید و ویندوز\n- پنل ادمین و داشبورد آمار زندهٔ کاربران و میزان استفاده از بخش‌های برنامه (#/admin)\n- ویدیوی آموزشی کامل به زبان فارسی همراه با تور تعاملی ۹فصلی درون برنامه\n- رفع کامل باگ‌های سایز و چیدمان نسخهٔ وب در گوشی‌های اندروید و رفع باگ هم‌پوشانی پنجره‌های خوانش\n- کاهش حدود ۹۰ درصدی حجم تصاویر و سرعت بسیار بیشتر در بارگذاری و حالت آفلاین'
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --title "مشکات ${FA_VER}" --notes "$NOTES"
-            gh release upload "$TAG" artifacts/*.apk artifacts/*.exe --clobber
+            gh release upload "$TAG" artifacts/*.apk artifacts/*.exe artifacts/*.mp4 --clobber
           else
-            gh release create "$TAG" artifacts/*.apk artifacts/*.exe --target "${GITHUB_SHA}" --title "مشکات ${FA_VER}" --notes "$NOTES"
+            gh release create "$TAG" artifacts/*.apk artifacts/*.exe artifacts/*.mp4 --target "${GITHUB_SHA}" --title "مشکات ${FA_VER}" --notes "$NOTES"
           fi

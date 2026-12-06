@@ -1,6 +1,6 @@
 import { m } from 'framer-motion'
 import { bgTrustSeal, MishkatEmblem, TazhibCorner } from '../BrandLogo'
-import { lessons } from '../data/lessons'
+import { LESSONS } from '../data/lesson-index'
 import { fa } from '../store'
 import { Icon } from '../ui'
 
@@ -47,14 +47,14 @@ export function Trust({ back }: { back: () => void }) {
           <h2>وضعیت بازبینی درس‌نامه‌ها</h2>
         </div>
         <div className="card" style={{ padding: 6 }}>
-          {lessons.map((l) => (
+          {LESSONS.map((l) => (
             <div key={l.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '12px 16px', borderBottom: '1px dashed var(--line)', flexWrap: 'wrap' }}>
               <b style={{ flex: 1, minWidth: 160 }}>{l.title}</b>
               <span className="trust-status-meta">
                 <em className="ok">✓ متن تطبیق‌شده با منبع</em>
                 {' · '}
-                <em className={l.review.explanation === 'verified' ? 'ok' : 'warn'}>
-                  {l.review.explanation === 'verified' ? '✓ توضیح تأییدشده' : 'توضیح در انتظار بازبینی کارشناس'}
+                <em className={l.verified ? 'ok' : 'warn'}>
+                  {l.verified ? '✓ توضیح تأییدشده' : 'توضیح در انتظار بازبینی کارشناس'}
                 </em>
               </span>
             </div>

@@ -7,16 +7,24 @@ import { fileURLToPath } from 'node:url'
 import { CHAPTERS, lessons } from '../app/src/data/lessons.ts'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const rows = lessons.map((l) => ({ id: l.id, title: l.title, subtitle: l.subtitle, topic: l.topic, cover: l.cover, ref: l.source.ref, essence: l.sharh?.essence ?? '' }))
+const rows = lessons.map((l) => ({
+  id: l.id,
+  title: l.title,
+  subtitle: l.subtitle,
+  topic: l.topic,
+  ref: l.source.ref,
+  essence: l.sharh?.essence ?? '',
+  verified: l.review?.explanation === 'verified',
+}))
 const src = `// ساخته‌شده با scripts/make-lesson-index.mjs — دستی ویرایش نشود
 export interface LessonCard {
   id: string
   title: string
   subtitle: string
   topic: string
-  cover: string
   ref: string
   essence: string
+  verified: boolean
 }
 export const CHAPTERS: { id: string; title: string; subtitle: string; lessons: string[] }[] = ${JSON.stringify(CHAPTERS, null, 1)}
 export const LESSONS: LessonCard[] = ${JSON.stringify(rows, null, 1)}

@@ -47,9 +47,9 @@ export function Intro({ onDone, short }: { onDone: () => void; short?: boolean }
           {words.map((w, i) => (
             <m.span
               key={i}
-              initial={{ opacity: 0, y: 8, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              transition={{ delay: verseStart + i * 0.16, duration: 0.6 }}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: verseStart + i * 0.14, duration: 0.45 }}
             >
               {w}&nbsp;
             </m.span>
@@ -67,9 +67,9 @@ export function Intro({ onDone, short }: { onDone: () => void; short?: boolean }
         </m.div>
       </div>
 
-      <m.span className="intro-skip" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.0 }}>
-        برای ورود ضربه بزن
-      </m.span>
+      <m.button type="button" className="intro-skip" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} onClick={onDone}>
+        ورود به مِشکات ←
+      </m.button>
     </m.div>
   )
 }

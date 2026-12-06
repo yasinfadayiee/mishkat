@@ -1,5 +1,6 @@
 // گفت‌وگو با هوش مصنوعی: تاریخچه فقط روی همین دستگاه می‌ماند (localStorage) و پرسش‌ها از راه واسطِ سمت سرور فرستاده می‌شوند.
 // کلید API در برنامه نیست؛ فقط نشانی واسط (VITE_CHAT_URL) هنگام ساخت برنامه داده می‌شود.
+import { getAuthSession, trackEvent } from './auth'
 import { go } from './router'
 import { captureActiveReadingSpot } from './reading-spot'
 import { isNativeApp } from './url-safety'
@@ -114,7 +115,17 @@ export async function* ask(msgs: ChatMsg[], ctx: ChatCtx | undefined, signal: Ab
   let res: Response
   try {
     const { path: _path, anchorSelector: _anchor, ...context } = ctx ?? {}
-    res = await fetch(`${CHAT_URL}/chat`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages: msgs, context: ctx ? context : undefined }), signal })
+    const token = getAuthSession()?.token
+    trackEvent('chat', ctx?.path ?? '/chat')
+    res = await fetch(`${CHAT_URL}/chat`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ messages: msgs, context: ctx ? context : undefined }),
+      signal,
+    })
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
     throw new ChatError('offline')

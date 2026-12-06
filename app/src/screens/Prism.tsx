@@ -207,6 +207,9 @@ export default function PrismScreen({ initialRoot, initialQuery }: { initialRoot
                   onClick={() => {
                     setActiveId(entry.id)
                     setCustomConcordance('')
+                    if (window.innerWidth <= 980) {
+                      requestAnimationFrame(() => document.querySelector('.prism-stage')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+                    }
                   }}
                 >
                   <div className="pri-top">
@@ -260,7 +263,7 @@ export default function PrismScreen({ initialRoot, initialQuery }: { initialRoot
                   </div>
                   <button
                     type="button"
-                    className={`lex-act ${isRootSaved ? 'saved' : ''}`}
+                    className={`lex-act prism-save-btn ${isRootSaved ? 'saved' : ''}`}
                     aria-label={isRootSaved ? 'حذف از واژه‌نامهٔ من' : 'ذخیره در واژه‌نامهٔ من'}
                     onClick={handleSaveRoot}
                   >

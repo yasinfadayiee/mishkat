@@ -147,7 +147,7 @@ export function LessonPlayer({ lesson, onClose }: { lesson: Lesson; onClose: () 
   useEffect(() => {
     const bar = document.querySelector<HTMLElement>('.study-toc')
     const chip = bar?.querySelector<HTMLElement>(`[data-to="${active}"]`)
-    if (bar && chip) bar.scrollTo({ left: chip.offsetLeft - bar.clientWidth / 2 + chip.clientWidth / 2, behavior: 'smooth' })
+    if (bar && chip) chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
   }, [active])
 
   const jump = (id: string) => {

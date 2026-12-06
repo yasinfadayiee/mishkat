@@ -67,16 +67,37 @@ export async function shareCard({ ar, gist, fa, source, shelf = 'nahj' }: { ar: 
 
   ctx.direction = 'rtl'
   ctx.textAlign = 'center'
-  ctx.fillStyle = '#fff8ea'
-  ctx.font = '54px "ArParen", "Amiri", serif'
-  let y = 320
-  const arLines = wrap(ctx, ar.replace(/^[\s۰-۹٠-٩0-9]+[.\-–]\s*/, '').replace(/\s+/g, ' ').trim(), W - 220).slice(0, 6)
-  for (const l of arLines) (ctx.fillText(l, W / 2, y), (y += 86))
+  const cleanArText = ar.replace(/^[\s۰-۹٠-٩0-9]+[.\-–]\s*/, '').replace(/\s+/g, ' ').trim()
+  let arSize = 54
+  ctx.font = `${arSize}px "ArParen", "Amiri", serif`
+  let arLines = wrap(ctx, cleanArText, W - 200)
+  while (arLines.length > 5 && arSize > 38) {
+    arSize -= 4
+    ctx.font = `${arSize}px "ArParen", "Amiri", serif`
+    arLines = wrap(ctx, cleanArText, W - 190)
+  }
+  arLines = arLines.slice(0, 6)
+  const arStep = Math.round(arSize * 1.6)
 
-  y += 30
+  ctx.fillStyle = '#fff8ea'
+  ctx.font = `${arSize}px "ArParen", "Amiri", serif`
+  let y = 305
+  for (const l of arLines) (ctx.fillText(l, W / 2, y), (y += arStep))
+
+  y += 24
+  let faSize = 40
+  ctx.font = `700 ${faSize}px "Vazirmatn", sans-serif`
+  let faLines = wrap(ctx, gist || fa, W - 220)
+  while (y + faLines.length * Math.round(faSize * 1.6) > H - 210 && faSize > 28) {
+    faSize -= 2
+    ctx.font = `700 ${faSize}px "Vazirmatn", sans-serif`
+    faLines = wrap(ctx, gist || fa, W - 200)
+  }
+  const faStep = Math.round(faSize * 1.6)
+  const maxFa = Math.max(3, Math.floor((H - 210 - y) / faStep))
   ctx.fillStyle = hi
-  ctx.font = '700 40px "Vazirmatn", sans-serif'
-  for (const l of wrap(ctx, gist || fa, W - 240).slice(0, 7)) (ctx.fillText(l, W / 2, y), (y += 64))
+  ctx.font = `700 ${faSize}px "Vazirmatn", sans-serif`
+  for (const l of faLines.slice(0, maxFa)) (ctx.fillText(l, W / 2, y), (y += faStep))
 
   ctx.font = '600 30px "Vazirmatn", sans-serif'
   ctx.fillStyle = 'rgba(255, 248, 234, 0.78)'

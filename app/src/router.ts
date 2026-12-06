@@ -9,7 +9,7 @@
 //   #/topic/sabr  #/lesson/<id>
 import { useEffect, useState } from 'react'
 
-export type Tab = 'home' | 'quran' | 'library' | 'chat' | 'notes' | 'search' | 'trust' | 'settings' | 'prism'
+export type Tab = 'home' | 'quran' | 'library' | 'chat' | 'notes' | 'search' | 'trust' | 'settings' | 'prism' | 'admin'
 export type View =
   | { kind: 'surah'; n: number; ayah?: number }
   | { kind: 'toc'; book: string }
@@ -26,7 +26,7 @@ export interface Route {
   path: string
 }
 
-const TABS: Tab[] = ['home', 'quran', 'library', 'chat', 'notes', 'search', 'trust', 'settings', 'prism']
+const TABS: Tab[] = ['home', 'quran', 'library', 'chat', 'notes', 'search', 'trust', 'settings', 'prism', 'admin']
 const num = (s?: string) => (s && /^\d+$/.test(s) ? Number(s) : undefined)
 
 export function parse(hash = location.hash): Route {
@@ -70,6 +70,7 @@ export const href = {
 
 // پشتهٔ صفحه‌هایی که در همین اجرا دیده شده؛ برای این‌که «بستن» بداند پشت سرش چیزی هست یا نه
 const stack: string[] = []
+let expectingPop = false
 const current = () => location.hash.replace(/^#/, '') || '/'
 
 /** رفتن به صفحهٔ تازه (یک پله به تاریخچه افزوده می‌شود) */
@@ -79,7 +80,10 @@ export function go(path: string, replace = false) {
     stack[stack.length - 1] = path
     history.replaceState(history.state, '', `#${path}`)
     window.dispatchEvent(new HashChangeEvent('hashchange'))
-  } else location.hash = path
+  } else {
+    expectingPop = false
+    location.hash = path
+  }
 }
 
 /** جایگزینی بی‌صدای نشانی فعلی در تاریخچه (بدون رندر میانی اضافی پیش از رفتن به صفحهٔ دیگر) */
@@ -95,18 +99,34 @@ export const previousPath = () => (stack.length > 1 ? stack[stack.length - 2] : 
 
 /** یک پله برگشت؛ اگر پشت سر چیزی نیست، به fallback (یا خانه) */
 export function back(fallback = '/') {
-  if (stack.length > 1) history.back()
-  else go(fallback, true)
+  if (stack.length > 1) {
+    expectingPop = true
+    history.back()
+  } else {
+    go(fallback, true)
+  }
 }
 
 export const canGoBack = () => stack.length > 1
 
 if (typeof window !== 'undefined') {
   stack.push(current())
+  window.addEventListener('popstate', () => {
+    expectingPop = true
+    setTimeout(() => {
+      expectingPop = false
+    }, 0)
+  })
   window.addEventListener('hashchange', () => {
     const now = current()
-    if (stack.length > 1 && stack[stack.length - 2] === now) stack.pop()
-    else if (stack[stack.length - 1] !== now) stack.push(now)
+    if (expectingPop) {
+      expectingPop = false
+      if (stack.length > 1 && stack[stack.length - 2] === now) {
+        stack.pop()
+        return
+      }
+    }
+    if (stack[stack.length - 1] !== now) stack.push(now)
   })
 }
 

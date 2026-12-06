@@ -1,5 +1,6 @@
 import { AnimatePresence, m } from 'framer-motion'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { toast } from './share'
 import type { Grading, SourceText } from './data/types'
 
 /* ───────── آیکون‌ها ───────── */
@@ -111,9 +112,36 @@ export function useDialog(ref: React.RefObject<HTMLElement | null>, open: boolea
 }
 
 /* ───────── ورقهٔ پایین ───────── */
+let openSheetCount = 0
+
 export function Sheet({ open, onClose, children, label }: { open: boolean; onClose: () => void; children: ReactNode; label?: string }) {
   const box = useRef<HTMLDivElement>(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
   useDialog(box, open, onClose)
+
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return
+    openSheetCount++
+    const tag = `sheet-${openSheetCount}-${Date.now()}`
+    let closedViaPop = false
+    history.pushState({ ...(history.state || {}), mishkatSheet: tag }, '')
+    const onPop = () => {
+      closedViaPop = true
+      onCloseRef.current()
+    }
+    window.addEventListener('popstate', onPop, { once: true })
+    return () => {
+      window.removeEventListener('popstate', onPop)
+      try {
+        if (!closedViaPop && history.state?.mishkatSheet === tag) {
+          history.back()
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [open])
   return (
     <AnimatePresence>
       {open && (
@@ -214,17 +242,27 @@ export function GradingChip({ g }: { g: Grading }) {
 
 /* ───────── پخش تلاوت (everyayah.com، قاری: مشاری العفاسی) ───────── */
 const pad = (n: number) => String(n).padStart(3, '0')
+const RECITATION_SOURCE_ID = 'recitation-mini'
 export function Recitation({ surah, from, to }: { surah: number; from: number; to?: number }) {
   const [playing, setPlaying] = useState(false)
   const audio = useRef<HTMLAudioElement | null>(null)
   const idx = useRef(from)
+  const instanceId = useRef(`${RECITATION_SOURCE_ID}-${Math.random().toString(36).slice(2, 7)}`)
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const onOtherAudio = (e: Event) => {
+      const src = (e as CustomEvent<string>).detail
+      if (src !== instanceId.current) {
+        audio.current?.pause()
+        setPlaying(false)
+      }
+    }
+    window.addEventListener('mishkat:audio-play', onOtherAudio)
+    return () => {
+      window.removeEventListener('mishkat:audio-play', onOtherAudio)
       audio.current?.pause()
-    },
-    [],
-  )
+    }
+  }, [])
 
   const playAyah = (n: number) => {
     idx.current = n
@@ -234,10 +272,17 @@ export function Recitation({ surah, from, to }: { surah: number; from: number; t
         if (idx.current < (to ?? from)) playAyah(idx.current + 1)
         else setPlaying(false)
       }
-      audio.current.onerror = () => setPlaying(false)
+      audio.current.onerror = () => {
+        setPlaying(false)
+        toast('پخش تلاوت انجام نشد؛ اتصال اینترنت را بررسی کن')
+      }
     }
+    window.dispatchEvent(new CustomEvent('mishkat:audio-play', { detail: instanceId.current }))
     audio.current.src = `https://everyayah.com/data/Alafasy_128kbps/${pad(surah)}${pad(n)}.mp3`
-    audio.current.play().catch(() => setPlaying(false))
+    audio.current.play().catch(() => {
+      setPlaying(false)
+      toast('پخش تلاوت متوقف شد؛ اتصال اینترنت را بررسی کن')
+    })
   }
 
   const toggle = () => {

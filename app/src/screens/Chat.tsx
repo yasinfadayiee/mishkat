@@ -95,7 +95,7 @@ export default function ChatScreen({ sub }: { sub?: string }) {
         placeholder={chat?.ctx ? 'دربارهٔ همین متن بپرس…' : 'هر پرسشی دربارهٔ قرآن، نهج‌البلاغه و حدیث داری بنویس…'}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
+          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !window.matchMedia?.('(pointer: coarse)').matches) {
             e.preventDefault()
             void send(text)
           }
